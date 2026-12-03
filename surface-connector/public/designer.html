@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ms" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pereka Resit Kiosk — PPD Kinta Utara</title>
+  <link rel="stylesheet" href="designer.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title">
+        <img src="logo.png" alt="Logo PPDKU" class="topbar-logo" onerror="this.hidden=true">
+        <div>
+          <h1>Pereka Resit Kiosk</h1>
+          <span class="pill" id="printer-badge">Pencetak: Menyambung…</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn secondary" href="/">← Skrin Kiosk</a>
+        <button class="btn secondary" type="button" id="btn-reset">Reset Lalai</button>
+        <button class="btn secondary" type="button" id="btn-test-print">🖨️ Cetak Ujian</button>
+        <button class="btn primary" type="button" id="btn-save">💾 Simpan Tetapan</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="status-banner" class="banner" hidden role="status"></div>
+
+  <main class="studio">
+    <section class="controls">
+      <div class="panel">
+        <div class="panel-head-row">
+          <h2>0. Pencetak Windows &amp; Status</h2>
+          <div class="printer-status-wrap">
+            <span class="status-dot" id="printer-status-dot" data-state="offline"></span>
+            <span id="printer-status-text" class="printer-status-text">Menyemak…</span>
+            <button type="button" class="btn secondary btn-xs" id="btn-refresh-printers">↻ Semak</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <label>Pilih Pencetak Windows
+            <select id="printerName">
+              <option value="">(Guna pencetak lalai config.json)</option>
+            </select>
+          </label>
+          <label>Port / Maklumat Pencetak
+            <input type="text" id="printerPortInfo" readonly value="—" class="readonly-input">
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>1. Saiz Kertas (Thermal)</h2>
+        <div class="preset-row" role="group" aria-label="Pilihan saiz kertas">
+          <button type="button" class="preset-btn" data-preset="58mm">
+            <strong>58 mm (Kecil)</strong>
+            <small>58 × 95 mm · Jimat kertas</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="72mm">
+            <strong>72 mm (Sederhana)</strong>
+            <small>72 × 110 mm · Boleh cetak 80mm</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="80mm">
+            <strong>80 mm (Penuh)</strong>
+            <small>80 × 125 mm · Standard</small>
+          </button>
+        </div>
+        <div class="grid3">
+          <label>Lebar (mm)
+            <input type="number" id="paperWidthMm" min="44" max="85" step="1">
+          </label>
+          <label>Tinggi (mm)
+            <input type="number" id="paperHeightMm" min="65" max="200" step="1">
+          </label>
+          <label>Margin (mm)
+            <input type="number" id="marginMm" min="0" max="10" step="1">
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2. Logo Resit</h2>
+        <label class="check"><input type="checkbox" id="showLogo"> Papar logo di bahagian atas resit</label>
+        <div class="grid2 slider-grid">
+          <label>
+            <span class="slider-label">Saiz Logo (<strong id="val-logoSizeMm">16</strong> mm)</span>
+            <input type="range" id="logoSizeMm" min="8" max="36" step="1">
+          </label>
+          <label>
+            <span>Tukar Logo Tersuai (PNG/JPG)</span>
+            <div class="logo-upload-row">
+              <input type="file" id="logoFile" accept="image/png,image/jpeg">
+              <button type="button" class="btn secondary btn-xs" id="btn-logo-default">Logo Lalai</button>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>3. Teks &amp; Wording Resit</h2>
+        <div class="stack">
+          <label>Tajuk Baris 1
+            <input type="text" id="headerLine1" maxlength="60">
+          </label>
+          <label>Tajuk Baris 2
+            <input type="text" id="headerLine2" maxlength="60">
+          </label>
+          <label>Label Nombor Giliran
+            <input type="text" id="ticketLabel" maxlength="40">
+          </label>
+          <label>Kaki Baris 1
+            <input type="text" id="footerLine1" maxlength="120">
+          </label>
+          <label>Kaki Baris 2
+            <input type="text" id="footerLine2" maxlength="120">
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>4. Gaya &amp; Tipografi</h2>
+        <div class="grid2">
+          <label>Jenis Fon
+            <select id="fontFamily">
+              <option value="Arial">Arial</option>
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Calibri">Calibri</option>
+              <option value="Tahoma">Tahoma</option>
+              <option value="Consolas">Consolas (Monospace)</option>
+            </select>
+          </label>
+          <label>Jajaran Teks
+            <select id="alignment">
+              <option value="center">Tengah (Center)</option>
+              <option value="left">Kiri (Left)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid2 slider-grid">
+          <label>
+            <span class="slider-label">Saiz Tajuk (<strong id="val-headerFontSize">9</strong> pt)</span>
+            <input type="range" id="headerFontSize" min="7" max="16" step="1">
+          </label>
+          <label>
+            <span class="slider-label">Saiz Label (<strong id="val-titleFontSize">10</strong> pt)</span>
+            <input type="range" id="titleFontSize" min="8" max="18" step="1">
+          </label>
+          <label>
+            <span class="slider-label">Saiz Nombor (<strong id="val-numberFontSize">34</strong> pt)</span>
+            <input type="range" id="numberFontSize" min="22" max="52" step="1">
+          </label>
+          <label>
+            <span class="slider-label">Saiz Teks (<strong id="val-bodyFontSize">8</strong> pt)</span>
+            <input type="range" id="bodyFontSize" min="7" max="14" step="1">
+          </label>
+        </div>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="showDividers"> Papar garis pemisah putus-putus</label>
+          <label class="check"><input type="checkbox" id="showDateTime"> Papar tarikh &amp; masa cetakan</label>
+          <label class="check"><input type="checkbox" id="showServiceType"> Papar baris nama urusan (Service Type)</label>
+        </div>
+      </div>
+    </section>
+
+    <aside class="preview-pane">
+      <div class="preview-head">
+        <div>
+          <h2>Pratonton Resit Langsung</h2>
+          <small id="preview-dims">58 mm × 95 mm · Margin 2 mm</small>
+        </div>
+        <select id="sample-counter" aria-label="Contoh kaunter">
+          <option value="A">Contoh: Kaunter A (1001)</option>
+          <option value="B">Contoh: Kaunter B (2001)</option>
+        </select>
+      </div>
+
+      <div class="paper-stage">
+        <div class="thermal-paper" id="thermal-paper">
+          <div class="receipt-inner" id="receipt-inner">
+            <div class="r-logo-wrap" id="p-logo-wrap">
+              <img src="logo.png" alt="Logo resit" class="r-logo" id="p-logo">
+            </div>
+            <div class="r-header" id="p-header1"></div>
+            <div class="r-header" id="p-header2"></div>
+            <hr class="r-divider" id="p-div1">
+            <div class="r-title" id="p-label"></div>
+            <div class="r-number" id="p-number">1001</div>
+            <div class="r-counter" id="p-counter">Kaunter A - Sekolah Rendah</div>
+            <div class="r-body" id="p-service">Sekolah Rendah</div>
+            <div class="r-body" id="p-datetime"></div>
+            <hr class="r-divider" id="p-div2">
+            <div class="r-body" id="p-footer1"></div>
+            <div class="r-body" id="p-footer2"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="preview-note">
+        <strong>Cetak Ujian</strong> mencetak nombor contoh terus ke pencetak Windows tanpa mencipta rekod tiket baharu dalam CloudQMS.
+      </p>
+    </aside>
+  </main>
+
+  <script src="designer.js?v=4"></script>
+</body>
+</html>

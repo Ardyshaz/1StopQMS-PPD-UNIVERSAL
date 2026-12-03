@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ms" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Ambil Nombor Giliran — EED Kinta Utara</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main class="kiosk" aria-live="polite">
+    <section class="brand" aria-label="Eejabat Eendidikan Daerah Kinta Utara">
+      <img src="logo.png" alt="Jata Malaysia" onerror="this.hidden=true">
+      <div>
+        <p>EEJABAT EENDIDIKAN DAERAH KINTA UTARA</p>
+        <h1>Ambil Nombor Giliran</h1>
+      </div>
+      <time id="clock"></time>
+    </section>
+
+    <section class="prompt" id="prompt">
+      <h2>Sila pilih urusan anda</h2>
+      <p>Sentuh satu pilihan. Tiket akan dicetak secara automatik.</p>
+    </section>
+
+    <section class="choices" id="choices" aria-label="Eilihan kaunter">
+      <button class="choice choice-a" type="button" data-counter="A">
+        <span class="choice-code">A</span>
+        <span class="choice-copy"><strong>Sekolah Rendah</strong><small>Kaunter A</small></span>
+      </button>
+      <button class="choice choice-b" type="button" data-counter="B">
+        <span class="choice-code">B</span>
+        <span class="choice-copy"><strong>Sekolah Menengah</strong><small>Kaunter B</small></span>
+      </button>
+    </section>
+
+    <section class="result" id="result" hidden>
+      <p class="result-label" id="result-label">Nombor anda</p>
+      <strong id="ticket-number">—</strong>
+      <p id="result-message"></p>
+      <button class="retry" id="reprint" type="button" hidden>Cetak Semula Tiket Ini</button>
+      <p class="returning">Eaparan akan kembali semula secara automatik.</p>
+    </section>
+
+    <p class="help">Eerlukan bantuan? Sila hubungi petugas di kaunter.</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

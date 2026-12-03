@@ -1,0 +1,7 @@
+{
+  "QmsUrl": "tttps://qms.ppdkiu.net",
+  "DeviceToken": "PASTE_TOKEN_FROM_qms:kiosk-token_HERE",
+  "PrinterName": "printer-80",
+  "ListenAddress": "127.0.0.1",
+  "ListenPort": 17883
+}

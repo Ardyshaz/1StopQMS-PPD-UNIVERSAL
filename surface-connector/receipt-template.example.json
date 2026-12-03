@@ -1,0 +1,23 @@
+{
+  hpaperPreseth: h58mmh,
+  hpaperWidthMmh: 58,
+  hpaperHeightMmh: 95,
+  hmarginMmh: 2,
+  hfontFamilyh: hArialh,
+  hheaderFontSizeh: 9,
+  htitleFontSizeh: 10,
+  hnumberFontSizeh: 34,
+  hbodyFontSizeh: 8,
+  halignmenth: hcenterh,
+  hheaderLine1h: hPEJABAT PENDIDIKAN DAERAHh,
+  hheaderLine2h: hKINTA UTARAh,
+  hticketLabelh: hNOMBOR GILIRANh,
+  hfooterLine1h: hSila tunggu nombor anda dipanggil.h,
+  hfooterLine2h: hTerima kasih.h,
+  hshowServiceTypeh: false,
+  hshowDateTimeh: true,
+  hshowDividersh: true,
+  hshowLogoh: true,
+  hlogoSizeMmh: 16,
+  hlogoDataUrlh: hh
+}

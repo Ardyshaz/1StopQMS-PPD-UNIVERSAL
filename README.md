@@ -1,0 +1,196 @@
+# 1Stop QMS — Sistem Pengurusan Giliran Digital (Edisi Universal PPD)
+
+**Sistem pengurusan giliran moden khusus untuk Pejabat Pendidikan Daerah (PPD) di bawah Kementerian Pendidikan Malaysia.**
+
+Dibina menggunakan **Laravel 13, PHP 8.3+, SQLite (WAL), Blade, Tailwind CSS v4 (Vite)**, lengkap dengan integrasi **Google Workspace MOE (`@moe.gov.my`)**, **Paparan TV Skrin Penuh + Suara Bahasa Melayu**, **Infografik & Laporan PDF A4 Rasmi**, serta **Kiosk Tiket Fizikal (Debian 12/13 & Windows)** untuk pencetak terma ESC/POS 58mm/80mm.
+
+---
+
+## Status Projek
+
+- **Versi:** `v1.0.0` (Edisi Universal PPD — *White-Label Ready*)
+- **Status:** Sedia Produksi (*Production-Ready*, diuji secara langsung dalam operasi harian pejabat PPD)
+- **Keperluan Pangkalan Data:** SQLite (mod `WAL` aktif — tiada MySQL/MariaDB diperlukan)
+- **Pengesahan Automatik:** 157 ujian PHPUnit + 35 ujian JavaScript
+
+---
+
+## Ciri Utama
+
+- **Pelawat (QR & Kiosk Fizikal):** Check-in tanpa nama melalui QR harian berputar atau skrin sentuh/kiosk fizikal, lihat bilangan menunggu masa nyata, dan terima amaran bunyi/getar di telefon (`/queue/{token}`).
+- **Portal Petugas Kaunter (`/kaunter/{kod}` & `/laporan`):** Tindakan AJAX tanpa muat semula, `Selesai & Panggil Seterusnya`, `Pindah Kaunter`, `Panggil Semula Dilangkau`, `Kosongkan Menunggu`, pintasan kekunci (`N`, `R`, `C`), mod rehat/tutup kaunter, serta laporan baca sahaja (**Prestasi Kaunter** & **Sejarah Giliran**).
+- **Panel Pentadbir (`/admin` & `/admin/staff`):**
+  - Pengurusan akses petugas Google Workspace MOE (`@moe.gov.my`).
+  - Pengurusan kaunter (Kaunter A, B dan kaunter tambahan C, D, …).
+  - **Infografik Analisis Visual** (carian julat tarikh, Carta Pai, Graf Jam Puncak, Perbandingan Kaunter & Urusan) dan **Muat Turun Laporan PDF A4 Rasmi** (1 muka surat A4, muat penuh di desktop & telefon).
+  - Poster QR A4 boleh cetak (`/admin/qr-poster`), eksport CSV, dan `Batal Kelompok` beraudit.
+- **Paparan TV (`/display`):** Papan giliran skrin penuh + `Panggilan Terkini` (reset automatik tengah malam), *Active Call Spotlight* 4.8 saat, ticker makluman, pengumuman kilat, dan mod `/display?autostart=1`.
+- **Suara Bahasa Melayu:** Suara neural percuma melalui **Microsoft Edge** (`Microsoft Yasmin Online (Natural)` di Windows & Linux), serta sokongan pilihan **Azure Speech**, **Google Cloud TTS**, dan **ElevenLabs**.
+- **Kiosk Pencetak Terma (`linux-connector/` & `surface-connector/`):** Cetak terus ESC/POS + logo raster (Jata Malaysia) melalui USB (`/dev/usb/lp0`), LAN TCP (`9100`), atau Windows Print Spooler, lengkap dengan **Pereka Resit (`/designer`)** dan auto-sekat kaunter yang ditutup/rehat.
+
+---
+
+## Rujukan Pemboleh Ubah `.env` (Environment Variables)
+
+Salin `.env.example` kepada `.env` dan isi nilai mengikut PPD anda:
+
+| Pemboleh Ubah | Contoh Nilai | Penerangan |
+| :--- | :--- | :--- |
+| `APP_NAME` | `"1Stop QMS"` | Nama aplikasi |
+| `APP_ENV` | `production` | Persekitaran (`local` / `production`) |
+| `APP_KEY` | *(dijana `artisan key:generate`)* | Kunci penyulitan Laravel — **jangan tukar selepas operasi bermula** |
+| `APP_DEBUG` | `false` | Wajib `false` pada server produksi |
+| `APP_URL` | `https://qms.ppd-anda.edu.my` | URL rasmi sistem (HTTPS) |
+| `VISITOR_BASE_URL` | `https://qms.ppd-anda.edu.my` | URL asas untuk kod QR pelawat |
+| `QMS_ORG_MINISTRY` | `"Kementerian Pendidikan Malaysia"` | Nama kementerian pada kepala surat PDF |
+| `QMS_ORG_NAME` | `"Pejabat Pendidikan Daerah Contoh"` | Nama penuh PPD pada TV, poster QR & laporan PDF |
+| `QMS_ORG_SHORT_NAME` | `"PPD Contoh"` | Nama ringkas PPD pada bar navigasi & tajuk |
+| `DB_CONNECTION` | `sqlite` | Enjin pangkalan data lalai |
+| `DB_JOURNAL_MODE` | `WAL` | Mod serentak pantas untuk SQLite |
+| `DB_SYNCHRONOUS` | `NORMAL` | Keseimbangan kelajuan & keselamatan transaksi |
+| `SESSION_DRIVER` | `file` | Elak kesesakan tulis pada fail SQLite |
+| `SESSION_LIFETIME` | `540` | Tempoh sesi (540 min = 9 jam syif pejabat) |
+| `SESSION_SECURE_COOKIE` | `true` | Wajib `true` di bawah HTTPS |
+| `CACHE_STORE` | `file` | Storan cache & rate limiter berasingan |
+| `LOG_STACK` | `daily` | Putaran fail log harian automatik |
+| `LOG_DAILY_DAYS` | `14` | Simpan log selama 14 hari |
+| `LOG_LEVEL` | `warning` | Tahap log produksi |
+| `GOOGLE_WORKSPACE_CLIENT_ID` | `xxxx.apps.googleusercontent.com` | Client ID OAuth daripada Google Cloud Console |
+| `GOOGLE_WORKSPACE_CLIENT_SECRET` | `GOCSPX-xxxx` | Client Secret OAuth daripada Google Cloud Console |
+| `GOOGLE_WORKSPACE_DOMAIN` | `moe.gov.my` | Domain e-mel staf yang dibenarkan log masuk |
+| `AZURE_SPEECH_KEY` *(pilihan)* | *(kosong jika guna suara Edge)* | Kunci Azure Speech TTS jika mahu suara awan |
+| `GOOGLE_APPLICATION_CREDENTIALS` *(pilihan)* | *(kosong jika guna suara Edge)* | Laluan fail JSON Service Account Google TTS |
+| `ELEVENLABS_API_KEY` *(pilihan)* | *(kosong jika guna suara Edge)* | Kunci API ElevenLabs jika digunakan |
+
+---
+
+## Panduan Deployment Server Langkah Demi Langkah (Ubuntu / Debian VPS)
+
+### Keperluan Server
+- VPS Linux (minimum **2 vCPU, 2–4 GB RAM**, Ubuntu 22.04/24.04 atau Debian 12/13)
+- **PHP 8.3+** dengan extension: `pdo_sqlite`, `sqlite3`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `fileinfo`
+- **Composer 2**, **Node.js 20+ / 22+**, **Nginx** (atau CloudPanel / Apache) dengan **HTTPS (SSL)**
+
+### Langkah 1: Klon Repositori & Pasang Kebergantungan
+```bash
+git clone https://github.com/Ardyshaz/1StopQMS-PPD-UNIVERSAL.git /var/www/1stopqms
+cd /var/www/1stopqms
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+```
+
+### Langkah 2: Konfigurasi `.env` & Kunci Aplikasi
+```bash
+cp .env.example .env
+nano .env
+```
+Isi sekurang-kurangnya `APP_URL`, `VISITOR_BASE_URL`, `QMS_ORG_NAME`, `QMS_ORG_SHORT_NAME`, `GOOGLE_WORKSPACE_CLIENT_ID`, dan `GOOGLE_WORKSPACE_CLIENT_SECRET`, kemudian jana `APP_KEY`:
+```bash
+php artisan key:generate
+```
+
+### Langkah 3: Cipta Pangkalan Data SQLite & Jalankan Migrasi
+```bash
+touch database/database.sqlite
+php artisan migrate --force
+```
+*(Semua **16 migrasi** akan membina jadual `users`, `counters`, `queue_tickets`, `queue_events`, `daily_sequences`, `checkin_tokens`, `display_materials`, `system_settings`, dan medan audit cetakan).*
+
+### Langkah 4: Inisialisasi Pentadbir Pertama & Kaunter Asas (A & B)
+Jalankan arahan inisialisasi interaktif (tiada akaun atau kata laluan lalai):
+```bash
+php artisan qms:initialize
+```
+Masukkan nama pentadbir (contoh: `Ahmad bin Abdullah`), e-mel MOE pentadbir (contoh: `ahmad.abdullah@moe.gov.my`), dan kata laluan sandaran (minimum 12 aksara). Arahan ini juga akan mencipta **Kaunter A (Sekolah Rendah)** dan **Kaunter B (Sekolah Menengah)** secara automatik.
+
+### Langkah 5: Cache Produksi & Keizinan Folder
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+chown -R www-data:www-data storage bootstrap/cache database
+```
+*(Gantikan `www-data` dengan pengguna PHP-FPM anda jika menggunakan CloudPanel/cPanel).*
+
+### Langkah 6: Konfigurasi Google Cloud Console (SSO E-mel MOE)
+1. Buka **Google Cloud Console → APIs & Services → Credentials → Create OAuth 2.0 Client ID (Web application)**.
+2. Masukkan **Authorized redirect URI**:
+   ```text
+   https://qms.ppd-anda.edu.my/auth/google/callback
+   ```
+3. Salin `Client ID` & `Client Secret` ke dalam `.env`, kemudian jalankan `php artisan config:cache`.
+
+### Langkah 7: Konfigurasi Backup SQLite Automatik Malam (Cron)
+```bash
+mkdir -p /var/backups/1stopqms
+crontab -e
+```
+Tambah baris ini (backup automatik tanpa henti setiap malam jam 10:00 PM dan simpan 30 hari):
+```cron
+0 22 * * * sqlite3 /var/www/1stopqms/database/database.sqlite ".backup '/var/backups/1stopqms/qms-$(date +\%F).sqlite'" && find /var/backups/1stopqms -name "qms-*.sqlite" -mtime +30 -delete
+```
+
+---
+
+## Pengurusan Staf & Kaunter (Contoh Nama Rekaan)
+
+1. Log masuk sebagai Pentadbir di **`https://qms.ppd-anda.edu.my/login`** menggunakan akaun Google MOE pentadbir.
+2. Buka menu **`Petugas`** (`/admin/staff`) untuk mendaftar petugas kaunter yang dibenarkan:
+   - **Kaunter A (Sekolah Rendah):** `Siti binti Rahman` — `siti.rahman@moe.gov.my`
+   - **Kaunter B (Sekolah Menengah):** `Mohd Faizal bin Ismail` — `faizal.ismail@moe.gov.my`
+3. Sebaik didaftarkan, hanya e-mel MOE dalam senarai `/admin/staff` sahaja boleh log masuk. Petugas akan terus dibawa ke portal kaunter masing-masing (`/kaunter/A` atau `/kaunter/B`) dan turut mendapat akses baca sahaja ke **`/laporan`**.
+
+*(Pilihan CLI jika mahu tambah petugas melalui terminal:)*
+```bash
+php artisan qms:staff siti.rahman@moe.gov.my A --name="Siti binti Rahman"
+```
+
+---
+
+## Persediaan Kiosk Tiket Fizikal (Pencetak Terma 58mm / 80mm)
+
+1. Jana token peranti kiosk sekali sahaja di server:
+   ```bash
+   php artisan qms:kiosk-token
+   ```
+2. Pilih platform PC Kiosk anda:
+   - **Linux Desktop (Debian 12/13 XFCE — Disyorkan untuk PC lama):** Rujuk [`linux-connector/README.md`](linux-connector/README.md) (Node.js tulen, cetak USB ESC/POS `/dev/usb/lp0` tanpa driver + logo raster + Microsoft Edge untuk suara **Yasmin** percuma).
+   - **Windows 10/11 (Tablet / PC Windows):** Rujuk [`surface-connector/README.md`](surface-connector/README.md).
+3. Tukar logo di `public/images/ppdku-crest-cropped.png` dan `surface-connector/public/logo.png` jika PPD anda menggunakan jata/logo tersendiri.
+
+---
+
+## Kemas Kini Daripada Keluaran Baharu (`git pull`)
+
+Apabila versi baharu dilepaskan ke repositori ini, jalankan di server anda (tanpa memadam data atau `.env`):
+
+```bash
+cd /var/www/1stopqms
+git pull origin main
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+npm ci && npm run build
+php artisan optimize:clear
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+```
+
+> **Amaran:** Jangan sekali-kali jalankan `php artisan migrate:fresh` atau `php artisan key:generate` pada pemasangan yang sudah beroperasi.
+
+---
+
+## Peta Laluan Aplikasi
+
+| Skrin | Laluan | Akses |
+| :--- | :--- | :--- |
+| Laman Pelawat & Semakan Menunggu | `/` | Awam |
+| Check-In QR Pelawat | `/checkin/{token}` | Awam (QR harian) |
+| Status Tiket Pelawat | `/queue/{token}` | Awam (token tiket) |
+| Paparan TV Lobi | `/display` (`?autostart=1` untuk Linux TV) | Awam |
+| Log Masuk Staf / Admin | `/login` | Google MOE |
+| Portal Operasi Kaunter | `/kaunter/{kod}` | Staf Kaunter & Admin |
+| Laporan & Sejarah Petugas (Baca Sahaja) | `/laporan` | Staf Kaunter & Admin |
+| Panel Pentadbir & Infografik | `/admin` | Admin Sahaja |
+| Pengurusan Akses Petugas MOE | `/admin/staff` | Admin Sahaja |
+| Laporan PDF A4 Rasmi | `/admin/report/pdf` / `/laporan/pdf` | Admin / Staf |
+| Semakan Kesihatan Server | `/up` | Awam (Uptime Monitor) |

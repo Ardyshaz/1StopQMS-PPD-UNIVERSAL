@@ -1,0 +1,11 @@
+{
+  "QmsUrl": "https://qms.ppd-anda.edu.my",
+  "DeviceToken": "PASTE_TOKEN_FROM_qms:kiosk-token_HERE",
+  "PrinterMode": "usb",
+  "PrinterDevice": "/dev/usb/lp0",
+  "PrinterHost": "192.168.1.50",
+  "PrinterPort": 9100,
+  "PrinterName": "POS-80",
+  "ListenAddress": "127.0.0.1",
+  "ListenPort": 17883
+}
