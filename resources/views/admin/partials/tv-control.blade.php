@@ -113,6 +113,7 @@
                                 </button>
                             </div>
                             <select id="chime_sound" name="chime_sound">
+                                <option value="doorbell" {{ $formSettings['chime_sound'] === 'doorbell' ? 'selected' : '' }}>Loceng Ding-Dong Rasmi (Lalai)</option>
                                 <option value="harmonic" {{ $formSettings['chime_sound'] === 'harmonic' ? 'selected' : '' }}>Harmoni 2-Nada (Executive Broadcast)</option>
                                 <option value="single" {{ $formSettings['chime_sound'] === 'single' ? 'selected' : '' }}>Nada Tunggal (Chime Standard)</option>
                                 <option value="custom" {{ $formSettings['chime_sound'] === 'custom' ? 'selected' : '' }} {{ ! $formSettings['custom_audio_url'] ? 'disabled' : '' }}>

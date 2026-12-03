@@ -77,7 +77,7 @@ class AdminController extends Controller
             'ticker_text' => $get('ticker_text', 'Sila tunggu sehingga nombor giliran anda dipanggil di kaunter yang berkenaan. Terima kasih kerana menggunakan perkhidmatan '.config('qms.org_name').'.'),
             'flash_message' => $get('flash_message', ''),
             'flash_active' => $get('flash_active', '0') === '1',
-            'chime_sound' => $get('chime_sound', 'harmonic'),
+            'chime_sound' => $get('chime_sound', 'doorbell'),
             'voice_enabled' => $get('voice_enabled', '1') === '1',
             'voice_engine' => $get('voice_engine', 'local'),
             'voice_id' => $get('voice_id'),
@@ -480,7 +480,7 @@ class AdminController extends Controller
         $this->guard($request);
         $data = $request->validate([
             'ticker_text' => ['required', 'string', 'max:500'],
-            'chime_sound' => ['required', 'in:harmonic,single,custom,mute'],
+            'chime_sound' => ['required', 'in:doorbell,harmonic,single,custom,mute'],
             'voice_enabled' => ['required', 'in:0,1'],
             'voice_engine' => ['required', 'in:local,ai,google,azure'],
             'voice_id' => ['nullable', 'string', 'max:100'],
@@ -547,7 +547,7 @@ class AdminController extends Controller
             SystemSetting::set('custom_audio_path', null);
             SystemSetting::set('custom_audio_name', null);
             if (SystemSetting::get('chime_sound') === 'custom') {
-                SystemSetting::set('chime_sound', 'harmonic');
+                SystemSetting::set('chime_sound', 'doorbell');
             }
 
             return $old;
@@ -556,7 +556,7 @@ class AdminController extends Controller
             DB::afterCommit(fn () => Storage::disk('local')->delete($oldPath));
         }
 
-        return back()->with('success', 'Fail audio tersuai dipadam. Mod loceng dikembalikan ke Harmoni 2-Nada.');
+        return back()->with('success', 'Fail audio tersuai dipadam. Mod loceng dikembalikan ke Loceng Ding-Dong Rasmi.');
     }
 
     private function lockAudioSettings(): void

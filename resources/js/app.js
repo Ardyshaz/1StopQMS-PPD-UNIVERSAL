@@ -289,7 +289,7 @@ if (display) {
             renderMedia();
         }
     };
-    let currentSettings = { chime_sound: 'harmonic', voice_enabled: true, voice_engine: 'local' };
+    let currentSettings = { chime_sound: 'doorbell', voice_enabled: true, voice_engine: 'local' };
     const audioGate = createAudioGate(previewMode);
     const canPlay = audioGate.canPlay;
     const audioFeedback = document.querySelector('[data-audio-feedback]');
@@ -395,7 +395,9 @@ if (display) {
             voiceEnabled: settings.voice_enabled !== false && settings.voice_enabled !== '0',
             chime: () => settings.chime_sound === 'custom' && settings.custom_audio_url
                 ? playAudio(settings.custom_audio_url, { canPlay, maxWait: 1000 })
-                : playTones(audioContext, settings.chime_sound, canPlay).then(() => new Promise((r) => window.setTimeout(r, 350))),
+                : settings.chime_sound === 'doorbell'
+                    ? playAudio('/audio/ding-dong.mp3', { canPlay, maxWait: 1000 }).catch(() => playTones(audioContext, 'harmonic', canPlay))
+                    : playTones(audioContext, settings.chime_sound, canPlay).then(() => new Promise((r) => window.setTimeout(r, 350))),
             cloud: ['ai', 'google', 'azure'].includes(settings.voice_engine) ? () => cloudVoice(event) : null,
             local: () => speakLocal(localPhrase, { canPlay }),
             onFallback: reportAudioError,
@@ -525,7 +527,10 @@ const initAudioTester = () => {
         if (!queue.enqueue(async () => { try { await job(); } finally { button.disabled = false; } })) button.disabled = false;
     };
     const chime = async () => {
-        const mode = document.querySelector('#chime_sound')?.value || 'harmonic';
+        const mode = document.querySelector('#chime_sound')?.value || 'doorbell';
+        if (mode === 'doorbell') {
+            return playAudio('/audio/ding-dong.mp3', { canPlay, maxWait: 1000 });
+        }
         if (mode === 'custom') {
             const url = document.querySelector('[data-test-custom-audio]')?.dataset.audioUrl;
             if (!url) throw new Error('Custom chime missing');

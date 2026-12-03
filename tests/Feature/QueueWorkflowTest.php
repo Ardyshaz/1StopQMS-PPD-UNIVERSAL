@@ -331,7 +331,7 @@ class QueueWorkflowTest extends TestCase
 
         $this->actingAs($this->admin)->post('/admin/display-audio-delete')->assertRedirect();
         $this->assertEmpty(SystemSetting::get('custom_audio_path'));
-        $this->assertSame('harmonic', SystemSetting::get('chime_sound'));
+        $this->assertSame('doorbell', SystemSetting::get('chime_sound'));
         Storage::disk('local')->assertMissing($path);
     }
 

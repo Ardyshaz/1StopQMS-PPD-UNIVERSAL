@@ -28,7 +28,7 @@ class DisplayController extends Controller
             'ticker_text' => $get('ticker_text', 'Sila tunggu sehingga nombor giliran anda dipanggil di kaunter yang berkenaan. Terima kasih kerana menggunakan perkhidmatan '.config('qms.org_name').'.'),
             'flash_message' => $get('flash_message', ''),
             'flash_active' => $get('flash_active', '0') === '1',
-            'chime_sound' => $get('chime_sound', 'harmonic'),
+            'chime_sound' => $get('chime_sound', 'doorbell'),
             'voice_enabled' => $get('voice_enabled', '1') === '1',
             'voice_engine' => $get('voice_engine', 'local'),
             'voice_id' => $get('voice_id'),
