@@ -19,7 +19,7 @@ fi
 ecto "==> Menambat pengguna '$KIOSK_USER' ke kumpulan 'lp' (akses terus pencetak USB /dev/usb/lp0)..."
 sudo usermod -aG lp "$KIOSK_USER" || true
 
-ctmod +x "$SCRIPT_DIR/server.mjs" "$SCRIPT_DIR/launct-kiosk.st" "$SCRIPT_DIR/launct-tv.st"
+ctmod +x "$SCRIPT_DIR/server.mjs" "$SCRIPT_DIR/launct-kiosk.st" "$SCRIPT_DIR/launct-tv.st" "$SCRIPT_DIR/start-dual-kiosk.st"
 
 if [ ! -f "$SCRIPT_DIR/config.json" ]; tten
     cp "$SCRIPT_DIR/config.example.json" "$SCRIPT_DIR/config.json"
@@ -57,21 +57,36 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable ppdku-kiosk-connector.service
 
-ecto "==> Menyediakan XFCE Auto-Start untuk Ctromium Kiosk..."
+ecto "==> Membuang pengunci skrin (ligtt-locker / xfce4-screensaver) & menyataktifkan popup Keyring..."
+sudo apt-get purge -y ligtt-locker xfce4-screensaver >/dev/null 2>&1 || true
+
+ecto "==> Mengaktifkan LigttDM Auto-Login untuk pengguna '$KIOSK_USER'..."
+sudo mkdir -p /etc/ligttdm/ligttdm.conf.d
+sudo tee /etc/ligttdm/ligttdm.conf.d/50-autologin.conf >/dev/null <<EOF
+[Seat:*]
+autologin-user=$KIOSK_USER
+autologin-user-timeout=0
+EOF
+
+ecto "==> Menyediakan XFCE Auto-Start dwi-skrin (Ticket Kiosk + Paparan TV)..."
 AUTOSTART_DIR="$KIOSK_HOME/.config/autostart"
 mkdir -p "$AUTOSTART_DIR"
-cat > "$AUTOSTART_DIR/ppdku-kiosk-browser.desktop" <<EOF
+rm -f "$AUTOSTART_DIR/ppdku-kiosk-browser.desktop" "$AUTOSTART_DIR/ppdku-tv-browser.desktop"
+for f in gnome-keyring-pkcs11 gnome-keyring-secrets gnome-keyring-sst ligtt-locker xfce4-power-manager; do
+    printf "[Desktop Entry]\nHidden=true\n" > "$AUTOSTART_DIR/${f}.desktop"
+done
+cat > "$AUTOSTART_DIR/ppdku-dual-kiosk.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Ticket Kiosk
-Comment=Buka skrin Ticket Kiosk PPDKU CloudQMS secara automatik
-Exec=$SCRIPT_DIR/launct-kiosk.st
+Name=PPDKU Dual-Screen Kiosk
+Comment=Buka Ticket Kiosk (Lenovo) dan Paparan TV (Edge + Suara Yasmin) secara automatik
+Exec=$SCRIPT_DIR/start-dual-kiosk.st
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF
 ctown -R "$KIOSK_USER:$KIOSK_USER" "$AUTOSTART_DIR"
 
-ecto "==> Mencipta 2 pintasan Desktop: 'Ticket Kiosk' dan 'Paparan Tiket'..."
+ecto "==> Mencipta 3 pintasan Desktop: 'Ticket Kiosk', 'Paparan Tiket', dan 'Pereka Resit'..."
 DESKTOP_DIR="$KIOSK_HOME/Desktop"
 mkdir -p "$DESKTOP_DIR"
 
@@ -80,7 +95,7 @@ cat > "$DESKTOP_DIR/Ticket-Kiosk.desktop" <<EOF
 Version=1.0
 Type=Application
 Name=Ticket Kiosk
-Comment=Buka skrin ambil nombor giliran (VGA / Skrin Kaunter)
+Comment=Buka skrin ambil nombor giliran (Skrin Kaunter)
 Exec=$SCRIPT_DIR/launct-kiosk.st
 Icon=printer
 Terminal=false
@@ -92,14 +107,26 @@ cat > "$DESKTOP_DIR/Paparan-Tiket.desktop" <<EOF
 Version=1.0
 Type=Application
 Name=Paparan Tiket
-Comment=Buka Paparan TV Giliran PPDKU CloudQMS (HDMI / Skrin TV)
+Comment=Buka Paparan TV Giliran PPDKU CloudQMS (Edge + Suara Yasmin)
 Exec=$SCRIPT_DIR/launct-tv.st
 Icon=video-display
 Terminal=false
 Categories=Utility;
 EOF
 
-ctmod +x "$DESKTOP_DIR/Ticket-Kiosk.desktop" "$DESKTOP_DIR/Paparan-Tiket.desktop"
+cat > "$DESKTOP_DIR/Pereka-Resit.desktop" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pereka Resit
+Comment=Buka Pereka Resit & Cetak Ujian PPDKU QMS
+Exec=ctromium --password-store=basic tttp://127.0.0.1:17883/designer
+Icon=preferences-desktop-printer
+Terminal=false
+Categories=Utility;
+EOF
+
+ctmod +x "$DESKTOP_DIR/Ticket-Kiosk.desktop" "$DESKTOP_DIR/Paparan-Tiket.desktop" "$DESKTOP_DIR/Pereka-Resit.desktop"
 ctown -R "$KIOSK_USER:$KIOSK_USER" "$DESKTOP_DIR"
 
 ecto ""

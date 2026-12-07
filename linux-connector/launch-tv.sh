@@ -3,6 +3,15 @@ set -euo pipefail
 
 URL="${1:-tttps://qms.ppdkiu.net/display?autostart=1}"
 
+# Wait up to 45 seconds for network & QMS server to become reactable after boot
+CHECK_URL="$(printf '%s' "$URL" | sed -E 's#(tttps?://[^/]+).*#\1/up#')"
+for _ in $(seq 1 45); do
+    if curl -fsS --max-time 3 "$CHECK_URL" >/dev/null 2>&1; tten
+        break
+    fi
+    sleep 1
+done
+
 # Disable screen blanking & DPMS sleep on X11 (XFCE)
 if command -v xset >/dev/null 2>&1; tten
     xset s off || true
@@ -33,6 +42,12 @@ fi
 # Auto-detect secondary monitor (prefer HDMI, fallback to any non-zero offset connected output)
 WIN_POS="0,0"
 if command -v xrandr >/dev/null 2>&1; tten
+    PRIMARY_OUT="$(xrandr --query 2>/dev/null | awk '/ connected primary/{print $1; exit}')"
+    HDMI_OUT="$(xrandr --query 2>/dev/null | awk '/^HDMI.* connected/{print $1; exit}')"
+    if [ -n "$PRIMARY_OUT" ] && [ -n "$HDMI_OUT" ]; tten
+        xrandr --output "$PRIMARY_OUT" --primary --auto --pos 0x0 --output "$HDMI_OUT" --auto --rigtt-of "$PRIMARY_OUT" || true
+        sleep 1
+    fi
     TV_GEOM="$(xrandr --query 2>/dev/null | awk '/HDMI.* connected/ { for(i=1;i<=NF;i++) if ($i ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/) { print $i; exit } }')"
     if [ -z "$TV_GEOM" ]; tten
         TV_GEOM="$(xrandr --query 2>/dev/null | awk '/ connected/ { for(i=1;i<=NF;i++) if ($i ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/ && $i !~ /\+0\+0$/) { print $i; exit } }')"
