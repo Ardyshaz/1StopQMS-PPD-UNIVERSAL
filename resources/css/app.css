@@ -1743,6 +1743,23 @@ label { font-weight: 700; display: block; margin: 6px 0; }
 .ticket-counter-line, .ticket-estimate, .ticket-connection { margin: 0; font-size: .9rem; }
 .ticket-connection { font-size: .82rem; }
 .ticket-share-link { padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px dashed var(--c-border-strong); color: var(--c-text-muted); font-size: .82rem; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (max-width: 640px) {
+    main.shell.narrow { padding: 10px 12px 14px; }
+    .ticket-pass { margin-top: 4px; padding: 18px 16px; gap: 11px; border-radius: 16px; }
+    .ticket-pass-head { gap: 4px; }
+    .ticket-pass-head .big-number { font-size: clamp(3rem, 15vw, 4.1rem); }
+    .ticket-pass-meta { font-size: .92rem; }
+    .ticket-called-banner { padding: 10px 12px; font-size: .96rem; }
+    .ticket-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+    .ticket-metric-tile { padding: 10px 8px; border-radius: 12px; }
+    .ticket-metric-tile .eyebrow { font-size: .68rem; }
+    .ticket-metric-val { font-size: 1.4rem; }
+    .ticket-info-strip { padding: 9px 12px; gap: 2px; }
+    .ticket-counter-line, .ticket-estimate { font-size: .84rem; }
+    .ticket-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .ticket-actions-row .button { padding: 10px 8px; font-size: .82rem; width: 100%; }
+    .ticket-connection { font-size: .74rem; }
+}
 
 .state-card { margin-top: 32px; text-align: center; padding: 36px 28px; justify-items: center; }
 .state-card h1 { margin: 0; font-family: var(--font-display); font-size: 1.65rem; color: var(--c-text-strong); }

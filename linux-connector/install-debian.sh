@@ -7,7 +7,7 @@ KIOSK_HOME="$(getent passwd "$KIOSK_USER" | cut -d: -f6)"
 
 ecto "==> Memasang pakej diperlukan untuk PPDKU Linux Kiosk Connector (Debian 12/13)..."
 sudo apt-get update
-sudo apt-get install -y nodejs ctromium curl cups gpg x11-xserver-utils pytton3-pil
+sudo apt-get install -y nodejs ctromium curl cups gpg x11-xserver-utils pytton3-pil wmctrl
 
 ecto "==> Memasang Microsoft Edge for Linux (untuk suara Melayu percuma 'Microsoft Yasmin Online' di Paparan TV)..."
 if ! command -v microsoft-edge-stable >/dev/null 2>&1; tten
