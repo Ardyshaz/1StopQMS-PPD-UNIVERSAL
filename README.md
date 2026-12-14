@@ -41,6 +41,17 @@
 | :---: | :---: |
 | ![Thermal Receipt Designer](doc/screenshots/receipt-designer.png) | <img src="doc/screenshots/printed-ticket-sample.png" alt="Sample Printed 58mm Thermal Ticket with QR" width="320"> |
 
+### Tested Hardware & Production Devices
+
+Verified in daily public-sector lobby operations:
+
+| Category | Tested Hardware / Model | OS / Connection | Role & Connector |
+| :--- | :--- | :--- | :--- |
+| **Thermal Receipt Printer** | **ZYWELL ZY307Q** *(also compatible with EML POS-80C / standard 58mm & 80mm ESC/POS printers)* | Direct USB (`/dev/usb/lp0`) & LAN RAW TCP (`9100`) | Driverless ESC/POS ticket printing with raster crest logo & QR code |
+| **Linux Kiosk & TV Host** | **Debian 13 (XFCE) Desktop PC** *(tested on Dell SFF)* | Debian 12/13 XFCE · VGA + HDMI dual-screen | Primary unattended kiosk + HDMI lobby TV via [`linux-connector/`](linux-connector/README.md) (Node.js, `xrandr`/`wmctrl`, Edge Malay neural TTS) |
+| **Windows Kiosk Tablet** | **Microsoft Surface Go 2** | Windows 10/11 (Tablet / Edge Kiosk mode) · USB or LAN | Touchscreen ticket kiosk & `/designer` via [`surface-connector/`](surface-connector/README.md) (PowerShell + Windows Print Spooler) |
+| **Optional LAN Touch Client** | **Apple iPad Mini** | iPadOS Safari (Add to Home Screen + Guided Access) | Wireless counter-top touch screen connected over LAN to the Debian connector |
+
 ### Quick Start (Local Development)
 
 ```bash
