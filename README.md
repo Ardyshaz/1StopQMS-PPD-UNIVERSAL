@@ -37,6 +37,10 @@
 | :---: | :---: |
 | ![Visitor Public Status](doc/screenshots/visitor-home.png) | ![Official A4 Analytics Report](doc/screenshots/analytics-report.png) |
 
+| Thermal Receipt Designer (`/designer`) | Sample Printed 58mm Thermal Ticket with QR |
+| :---: | :---: |
+| ![Thermal Receipt Designer](doc/screenshots/receipt-designer.png) | <img src="doc/screenshots/printed-ticket-sample.png" alt="Sample Printed 58mm Thermal Ticket with QR" width="320"> |
+
 ### Quick Start (Local Development)
 
 ```bash
