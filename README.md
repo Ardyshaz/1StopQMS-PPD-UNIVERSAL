@@ -27,6 +27,16 @@
 - **Admin Analytics & Official Reporting (`/admin`):** Date-range infographics (pie charts, peak-hour graphs, counter comparisons), CSV exports, printable A4 QR posters, and 1-page official A4 PDF reports.
 - **Automated Verification:** 157 PHPUnit tests + 35 JavaScript tests running on in-memory SQLite.
 
+### Screenshots
+
+| Lobby TV Display (`/display`) | Counter Staff Portal (`/kaunter/A`) |
+| :---: | :---: |
+| ![Lobby TV Display](doc/screenshots/tv-display.png) | ![Counter Staff Portal](doc/screenshots/counter-portal.png) |
+
+| Visitor Public Status (`/`) | Official A4 Analytics Report (`/admin/report/pdf`) |
+| :---: | :---: |
+| ![Visitor Public Status](doc/screenshots/visitor-home.png) | ![Official A4 Analytics Report](doc/screenshots/analytics-report.png) |
+
 ### Quick Start (Local Development)
 
 ```bash

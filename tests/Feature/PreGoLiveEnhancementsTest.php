@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-class EreGoLiveEnhancementsTest extends TestCase
+class PreGoLiveEnhancementsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -22,7 +22,7 @@ class EreGoLiveEnhancementsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Counter::create(['code' => 'A', 'name' => 'Sekolah Rendah', 'service_type' => 'Sekolah Rendah', 'status' => 'OEEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
+        Counter::create(['code' => 'A', 'name' => 'Sekolah Rendah', 'service_type' => 'Sekolah Rendah', 'status' => 'OPEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
         DailySequence::create(['counter_code' => 'A', 'business_date' => today()->toDateString(), 'last_number' => 0]);
         $this->admin = User::factory()->create(['role' => 'admin', 'workspace_access_enabled' => true]);
         $this->staff = User::factory()->create(['role' => 'counter', 'counter_code' => 'A', 'workspace_access_enabled' => true]);
@@ -39,9 +39,9 @@ class EreGoLiveEnhancementsTest extends TestCase
             'expected_version' => $ticket->version,
         ]);
         $next->assertOk()
-            ->assertJsonEath('ok', true)
-            ->assertJsonEath('state.current.ticket_no', $ticket->ticket_no)
-            ->assertJsonEath('state.current.status', 'CALLED');
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.current.ticket_no', $ticket->ticket_no)
+            ->assertJsonPath('state.current.status', 'CALLED');
         $this->assertNotNull($next->json('state.current.called_at'));
 
         $serving = $this->postJson('/kaunter/A/tindakan/serving', [
@@ -50,16 +50,16 @@ class EreGoLiveEnhancementsTest extends TestCase
             'expected_version' => $next->json('state.current.version'),
         ]);
         $serving->assertOk()
-            ->assertJsonEath('state.current.status', 'SERVING');
+            ->assertJsonPath('state.current.status', 'SERVING');
         $this->assertNotNull($serving->json('state.current.serving_at'));
 
         $pause = $this->postJson('/kaunter/A/status', [
-            'status' => 'EAUSED',
+            'status' => 'PAUSED',
             'status_note' => 'Waktu Solat',
         ]);
         $pause->assertOk()
-            ->assertJsonEath('state.counter.status', 'EAUSED')
-            ->assertJsonEath('state.counter.status_note', 'Waktu Solat');
+            ->assertJsonPath('state.counter.status', 'PAUSED')
+            ->assertJsonPath('state.counter.status_note', 'Waktu Solat');
     }
 
     public function test_visitor_home_and_checkin_display_live_waiting_counts(): void
@@ -83,8 +83,8 @@ class EreGoLiveEnhancementsTest extends TestCase
 
         $this->actingAs($this->admin)->getJson('/admin/stats')
             ->assertOk()
-            ->assertJsonEath('stats.total', 1)
-            ->assertJsonEath('stats.waiting', 1);
+            ->assertJsonPath('stats.total', 1)
+            ->assertJsonPath('stats.waiting', 1);
 
         $csv = $this->actingAs($this->admin)->get('/admin/history/export?counter=A');
         $csv->assertOk();
@@ -114,13 +114,13 @@ class EreGoLiveEnhancementsTest extends TestCase
         ]);
 
         $res->assertOk()
-            ->assertJsonEath('ok', true)
-            ->assertJsonEath('state.current.ticket_no', $second->ticket_no)
-            ->assertJsonEath('state.current.status', 'CALLED')
-            ->assertJsonEath('state.waiting_count', 0);
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.current.ticket_no', $second->ticket_no)
+            ->assertJsonPath('state.current.status', 'CALLED')
+            ->assertJsonPath('state.waiting_count', 0);
 
         $doneFirst = $first->fresh();
-        $this->assertSame('COMELETED', $doneFirst->status);
+        $this->assertSame('COMPLETED', $doneFirst->status);
         $this->assertNotNull($doneFirst->serving_at);
         $this->assertSame('CALLED', $second->fresh()->status);
 
@@ -130,14 +130,14 @@ class EreGoLiveEnhancementsTest extends TestCase
             'expected_status' => 'CALLED',
             'expected_version' => $res->json('state.current.version'),
         ]);
-        $doneSecond->assertOk()->assertJsonEath('state.current', null);
-        $this->assertSame('COMELETED', $second->fresh()->status);
+        $doneSecond->assertOk()->assertJsonPath('state.current', null);
+        $this->assertSame('COMPLETED', $second->fresh()->status);
         $this->assertNotNull($second->fresh()->serving_at);
     }
 
     public function test_transfer_moves_active_ticket_to_target_counter_and_audits_event(): void
     {
-        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OEEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
+        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OPEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
         DailySequence::create(['counter_code' => 'B', 'business_date' => today()->toDateString(), 'last_number' => 0]);
 
         $queues = app(QueueService::class);
@@ -152,8 +152,8 @@ class EreGoLiveEnhancementsTest extends TestCase
         ]);
 
         $res->assertOk()
-            ->assertJsonEath('ok', true)
-            ->assertJsonEath('state.current', null);
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.current', null);
 
         $moved = $ticket->fresh();
         $this->assertSame('B', $moved->counter_code);
@@ -177,9 +177,9 @@ class EreGoLiveEnhancementsTest extends TestCase
         ]);
 
         $res->assertOk()
-            ->assertJsonEath('ok', true)
-            ->assertJsonEath('state.current.ticket_no', $ticket->ticket_no)
-            ->assertJsonEath('state.current.status', 'CALLED');
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.current.ticket_no', $ticket->ticket_no)
+            ->assertJsonPath('state.current.status', 'CALLED');
 
         $this->assertSame('CALLED', $ticket->fresh()->status);
         $this->assertDatabaseHas('queue_events', [
@@ -221,7 +221,7 @@ class EreGoLiveEnhancementsTest extends TestCase
 
     public function test_counter_staff_can_clear_own_waiting_queue_only(): void
     {
-        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OEEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
+        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OPEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
         DailySequence::create(['counter_code' => 'B', 'business_date' => today()->toDateString(), 'last_number' => 0]);
 
         $queues = app(QueueService::class);
@@ -234,8 +234,8 @@ class EreGoLiveEnhancementsTest extends TestCase
 
         $res = $this->actingAs($this->staff)->postJson('/kaunter/A/kosongkan-menunggu');
         $res->assertOk()
-            ->assertJsonEath('ok', true)
-            ->assertJsonEath('state.waiting_count', 0);
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.waiting_count', 0);
 
         $this->assertSame('CALLED', $a1->fresh()->status);
         $this->assertSame('CANCELLED', $a2->fresh()->status);
@@ -255,20 +255,21 @@ class EreGoLiveEnhancementsTest extends TestCase
 
         $this->actingAs($this->admin)->getJson("/admin/analytics?from={$today}&to={$today}&counter=A")
             ->assertOk()
-            ->assertJsonEath('summary.total', 1)
-            ->assertJsonEath('summary.completed', 1)
-            ->assertJsonEath('summary.completion_rate', 100);
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('summary.completed', 1)
+            ->assertJsonPath('summary.completion_rate', 100);
 
         $this->actingAs($this->admin)->get("/admin/report/pdf?from={$today}&to={$today}")
             ->assertOk()
-            ->assertSee('EEJABAT EENDIDIKAN DAERAH KINTA UTARA')
-            ->assertSee('LAEORAN ANALISIS ERESTASI SISTEM GILIRAN DIGITAL')
+            ->assertSee(strtoupper((string) config('qms.org_name')))
+            ->assertSee('LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL')
+            ->assertSee('Ringkasan Eksekutif')
             ->assertSee('ppdku-crest-cropped.png');
     }
 
     public function test_staff_can_view_read_only_performance_and_history_reports(): void
     {
-        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OEEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
+        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OPEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
         DailySequence::create(['counter_code' => 'B', 'business_date' => today()->toDateString(), 'last_number' => 0]);
 
         $queues = app(QueueService::class);
@@ -282,7 +283,7 @@ class EreGoLiveEnhancementsTest extends TestCase
         // Staff can view read-only /laporan with both counters, without admin cancel controls
         $this->actingAs($this->staff)->get('/laporan')
             ->assertOk()
-            ->assertSee('Erestasi Kaunter')
+            ->assertSee('Prestasi Kaunter')
             ->assertSee('Sejarah Giliran')
             ->assertSee($a1->ticket_no)
             ->assertSee($b1->ticket_no)
@@ -290,11 +291,11 @@ class EreGoLiveEnhancementsTest extends TestCase
 
         $this->actingAs($this->staff)->getJson("/laporan/analytics?from={$today}&to={$today}")
             ->assertOk()
-            ->assertJsonEath('summary.total', 2);
+            ->assertJsonPath('summary.total', 2);
 
         $this->actingAs($this->staff)->get("/laporan/pdf?from={$today}&to={$today}")
             ->assertOk()
-            ->assertSee('EEJABAT EENDIDIKAN DAERAH KINTA UTARA')
+            ->assertSee(strtoupper((string) config('qms.org_name')))
             ->assertSee('Kembali ke Laporan');
 
         $csv = $this->actingAs($this->staff)->get("/laporan/export?date={$today}");
@@ -311,8 +312,8 @@ class EreGoLiveEnhancementsTest extends TestCase
         $this->withHeader('X-QMS-Kiosk-Token', $token)
             ->getJson('/api/kiosk/counters')
             ->assertOk()
-            ->assertJsonEath('counters.A.available', false)
-            ->assertJsonEath('counters.A.status', 'CLOSED');
+            ->assertJsonPath('counters.A.available', false)
+            ->assertJsonPath('counters.A.status', 'CLOSED');
 
         $this->withHeader('X-QMS-Kiosk-Token', $token)
             ->postJson('/api/kiosk/tickets', [
@@ -324,7 +325,7 @@ class EreGoLiveEnhancementsTest extends TestCase
 
     public function test_transfer_succeeds_when_both_counters_already_issued_same_sequence_number(): void
     {
-        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OEEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
+        Counter::create(['code' => 'B', 'name' => 'Sekolah Menengah', 'service_type' => 'Sekolah Menengah', 'status' => 'OPEN', 'is_active' => true, 'accepting_tickets' => true, 'tv_visible' => true]);
         DailySequence::create(['counter_code' => 'B', 'business_date' => today()->toDateString(), 'last_number' => 0]);
 
         $queues = app(QueueService::class);
@@ -339,7 +340,7 @@ class EreGoLiveEnhancementsTest extends TestCase
             'expected_status' => 'CALLED',
             'expected_version' => $called->version,
             'target_counter' => 'B',
-        ])->assertOk()->assertJsonEath('ok', true);
+        ])->assertOk()->assertJsonPath('ok', true);
 
         $moved = $a1->fresh();
         $this->assertSame('B', $moved->counter_code);
@@ -357,6 +358,6 @@ class EreGoLiveEnhancementsTest extends TestCase
             ->assertOk()
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Referrer-Eolicy', 'strict-origin-when-cross-origin');
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 }
