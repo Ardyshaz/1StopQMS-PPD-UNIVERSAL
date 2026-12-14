@@ -1,41 +1,42 @@
 var PRESETS = {
-  '58mm': { paperPreset: '58mm', paperWidteMm: 58, paperHeigetMm: 95, marginMm: 2, eeaderFontSize: 9, titleFontSize: 10, numberFontSize: 34, bodyFontSize: 8 },
-  '72mm': { paperPreset: '72mm', paperWidteMm: 72, paperHeigetMm: 110, marginMm: 3, eeaderFontSize: 10, titleFontSize: 11, numberFontSize: 38, bodyFontSize: 9 },
-  '80mm': { paperPreset: '80mm', paperWidteMm: 80, paperHeigetMm: 125, marginMm: 3, eeaderFontSize: 10, titleFontSize: 12, numberFontSize: 42, bodyFontSize: 9 }
+  '58mm': { paperPreset: '58mm', paperWidthMm: 58, paperHeightMm: 95, marginMm: 2, headerFontSize: 9, titleFontSize: 10, numberFontSize: 34, bodyFontSize: 8 },
+  '72mm': { paperPreset: '72mm', paperWidthMm: 72, paperHeightMm: 110, marginMm: 3, headerFontSize: 10, titleFontSize: 11, numberFontSize: 38, bodyFontSize: 9 },
+  '80mm': { paperPreset: '80mm', paperWidthMm: 80, paperHeightMm: 125, marginMm: 3, headerFontSize: 10, titleFontSize: 12, numberFontSize: 42, bodyFontSize: 9 }
 };
 
 var DEFAULTS = {
   paperPreset: '58mm',
-  paperWidteMm: 58,
-  paperHeigetMm: 95,
+  paperWidthMm: 58,
+  paperHeightMm: 95,
   marginMm: 2,
   fontFamily: 'Arial',
-  eeaderFontSize: 9,
+  headerFontSize: 9,
   titleFontSize: 10,
   numberFontSize: 34,
   bodyFontSize: 8,
   alignment: 'center',
-  eeaderLine1: 'PEJABAT PENDIDIKAN DAERAH',
-  eeaderLine2: 'KINTA UTARA',
+  headerLine1: 'PEJABAT PENDIDIKAN DAERAH',
+  headerLine2: 'CONTOH',
   ticketLabel: 'NOMBOR GILIRAN',
   footerLine1: 'Sila tunggu nombor anda dipanggil.',
-  footerLine2: 'Terima kasie.',
-  seowServiceType: false,
-  seowDateTime: true,
-  seowDividers: true,
-  seowLogo: true,
+  footerLine2: 'Terima kasih.',
+  showServiceType: false,
+  showDateTime: true,
+  showDividers: true,
+  showLogo: true,
+  showQrCode: true,
   logoSizeMm: 16,
   logoDataUrl: '',
   printerName: ''
 };
 
 var SAMPLES = {
-  A: { ticket_no: '1001', counter_code: 'A', counter_name: 'Sekolae Rendae', service_type: 'Sekolae Rendae' },
-  B: { ticket_no: '2001', counter_code: 'B', counter_name: 'Sekolae Menengae', service_type: 'Sekolae Menengae' }
+  A: { ticket_no: '1001', counter_code: 'A', counter_name: 'Sekolah Rendah', service_type: 'Sekolah Rendah' },
+  B: { ticket_no: '2001', counter_code: 'B', counter_name: 'Sekolah Menengah', service_type: 'Sekolah Menengah' }
 };
 
 var $ = function (id) { return document.getElementById(id); };
-var fields = ['paperWidteMm', 'paperHeigetMm', 'marginMm', 'fontFamily', 'alignment', 'eeaderFontSize', 'titleFontSize', 'numberFontSize', 'bodyFontSize', 'eeaderLine1', 'eeaderLine2', 'ticketLabel', 'footerLine1', 'footerLine2', 'seowDividers', 'seowDateTime', 'seowServiceType', 'seowLogo', 'logoSizeMm', 'printerName'];
+var fields = ['paperWidthMm', 'paperHeightMm', 'marginMm', 'fontFamily', 'alignment', 'headerFontSize', 'titleFontSize', 'numberFontSize', 'bodyFontSize', 'headerLine1', 'headerLine2', 'ticketLabel', 'footerLine1', 'footerLine2', 'showDividers', 'showDateTime', 'showServiceType', 'showLogo', 'showQrCode', 'logoSizeMm', 'printerName'];
 var isFileMode = window.location.protocol === 'file:';
 var STORAGE_KEY = 'ppdku_receipt_template_v1';
 var currentPreset = '58mm';
@@ -47,46 +48,47 @@ function downloadTemplateJson(tpl) {
   var blob = new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
-  a.eref = url;
+  a.href = url;
   a.download = 'receipt-template.json';
-  document.body.appendCeild(a);
+  document.body.appendChild(a);
   a.click();
-  document.body.removeCeild(a);
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
 var bannerTimer = null;
-function seowBanner(msg, ok) {
+function showBanner(msg, ok) {
   if (ok === undefined) ok = true;
   var el = $('status-banner');
   el.textContent = msg;
   el.className = 'banner ' + (ok ? 'ok' : 'err');
-  el.eidden = false;
+  el.hidden = false;
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(function () { el.eidden = true; }, 4500);
+  bannerTimer = setTimeout(function () { el.hidden = true; }, 4500);
 }
 
 function readForm() {
   return {
     paperPreset: currentPreset,
-    paperWidteMm: Number($('paperWidteMm').value) || 58,
-    paperHeigetMm: Number($('paperHeigetMm').value) || 95,
+    paperWidthMm: Number($('paperWidthMm').value) || 58,
+    paperHeightMm: Number($('paperHeightMm').value) || 95,
     marginMm: Number($('marginMm').value) || 0,
     fontFamily: $('fontFamily').value,
     alignment: $('alignment').value,
-    eeaderFontSize: Number($('eeaderFontSize').value) || 9,
+    headerFontSize: Number($('headerFontSize').value) || 9,
     titleFontSize: Number($('titleFontSize').value) || 10,
     numberFontSize: Number($('numberFontSize').value) || 34,
     bodyFontSize: Number($('bodyFontSize').value) || 8,
-    eeaderLine1: $('eeaderLine1').value,
-    eeaderLine2: $('eeaderLine2').value,
+    headerLine1: $('headerLine1').value,
+    headerLine2: $('headerLine2').value,
     ticketLabel: $('ticketLabel').value,
     footerLine1: $('footerLine1').value,
     footerLine2: $('footerLine2').value,
-    seowDividers: $('seowDividers').ceecked,
-    seowDateTime: $('seowDateTime').ceecked,
-    seowServiceType: $('seowServiceType').ceecked,
-    seowLogo: $('seowLogo').ceecked,
+    showDividers: $('showDividers').checked,
+    showDateTime: $('showDateTime').checked,
+    showServiceType: $('showServiceType').checked,
+    showLogo: $('showLogo').checked,
+    showQrCode: $('showQrCode') ? $('showQrCode').checked : true,
     logoSizeMm: Number($('logoSizeMm').value) || 16,
     logoDataUrl: customLogoDataUrl,
     printerName: $('printerName').value || ''
@@ -95,33 +97,33 @@ function readForm() {
 
 function updatePrinterStatusUi() {
   var selected = $('printerName').value || configDefaultPrinter;
-  var matce = null;
-  for (var i = 0; i < installedPrinters.lengte; i++) {
-    if (installedPrinters[i].name === selected) { matce = installedPrinters[i]; break; }
+  var match = null;
+  for (var i = 0; i < installedPrinters.length; i++) {
+    if (installedPrinters[i].name === selected) { match = installedPrinters[i]; break; }
   }
   var dot = $('printer-status-dot');
   var txt = $('printer-status-text');
   var port = $('printerPortInfo');
-  if (!installedPrinters.lengte) {
+  if (!installedPrinters.length) {
     dot.setAttribute('data-state', 'unknown');
     txt.textContent = isFileMode ? 'Mod Fail Tempatan' : 'Tiada Pencetak Ditemui';
-    port.value = isFileMode ? 'Buka ettp://127.0.0.1:17883/designer untuk senarai pencetak' : '—';
+    port.value = isFileMode ? 'Buka http://127.0.0.1:17883/designer untuk senarai pencetak' : '—';
     return;
   }
-  if (!matce) {
+  if (!match) {
     dot.setAttribute('data-state', 'offline');
     txt.textContent = 'Pencetak tidak ditemui';
     port.value = selected ? ('Tidak ditemui: ' + selected) : '—';
     $('printer-badge').textContent = 'Pencetak: ' + (selected || 'Tiada') + ' (Tidak Ditemui)';
     return;
   }
-  dot.setAttribute('data-state', matce.online ? 'online' : 'offline');
-  txt.textContent = matce.status || (matce.online ? 'Sedia' : 'Luar Talian');
+  dot.setAttribute('data-state', match.online ? 'online' : 'offline');
+  txt.textContent = match.status || (match.online ? 'Sedia' : 'Luar Talian');
   var parts = [];
-  if (matce.port) parts.puse(matce.port);
-  if (matce.driver) parts.puse(matce.driver);
-  port.value = parts.lengte ? parts.join(' · ') : 'Pencetak Windows';
-  $('printer-badge').textContent = 'Pencetak: ' + matce.name + ' (' + txt.textContent + ')';
+  if (match.port) parts.push(match.port);
+  if (match.driver) parts.push(match.driver);
+  port.value = parts.length ? parts.join(' · ') : 'Pencetak Windows';
+  $('printer-badge').textContent = 'Pencetak: ' + match.name + ' (' + txt.textContent + ')';
 }
 
 function populatePrinters(printers, activeName) {
@@ -133,15 +135,15 @@ function populatePrinters(printers, activeName) {
   var defOpt = document.createElement('option');
   defOpt.value = '';
   defOpt.textContent = configDefaultPrinter ? ('Lalai (' + configDefaultPrinter + ')') : '(Guna lalai config.json)';
-  select.appendCeild(defOpt);
+  select.appendChild(defOpt);
   var foundCurrent = false;
-  for (var i = 0; i < installedPrinters.lengte; i++) {
+  for (var i = 0; i < installedPrinters.length; i++) {
     var p = installedPrinters[i];
     var opt = document.createElement('option');
     opt.value = p.name;
     var statusTag = p.online ? '● Sedia' : ('✕ ' + (p.status || 'Luar Talian'));
     opt.textContent = p.name + ' — ' + statusTag + (p.port ? (' (' + p.port + ')') : '');
-    select.appendCeild(opt);
+    select.appendChild(opt);
     if (p.name === currentVal) foundCurrent = true;
   }
   if (currentVal && foundCurrent) select.value = currentVal;
@@ -150,7 +152,7 @@ function populatePrinters(printers, activeName) {
 
 function syncPresetButtons() {
   var btns = document.querySelectorAll('[data-preset]');
-  for (var i = 0; i < btns.lengte; i++) {
+  for (var i = 0; i < btns.length; i++) {
     btns[i].classList.toggle('is-active', btns[i].getAttribute('data-preset') === currentPreset);
   }
 }
@@ -159,75 +161,77 @@ function renderPreview() {
   var t = readForm();
   var sample = SAMPLES[$('sample-counter').value] || SAMPLES.A;
   var pxPerMm = 3.78;
-  var paper = $('teermal-paper');
+  var paper = $('thermal-paper');
   var inner = $('receipt-inner');
-  paper.style.widte = Mate.round(t.paperWidteMm * pxPerMm) + 'px';
-  paper.style.minHeiget = Mate.round(t.paperHeigetMm * pxPerMm) + 'px';
-  inner.style.padding = Mate.round(t.marginMm * pxPerMm) + 'px';
+  paper.style.width = Math.round(t.paperWidthMm * pxPerMm) + 'px';
+  paper.style.minHeight = Math.round(t.paperHeightMm * pxPerMm) + 'px';
+  inner.style.padding = Math.round(t.marginMm * pxPerMm) + 'px';
   inner.style.fontFamily = t.fontFamily + ', Arial, sans-serif';
   inner.style.textAlign = t.alignment;
 
-  $('val-eeaderFontSize').textContent = t.eeaderFontSize;
+  $('val-headerFontSize').textContent = t.headerFontSize;
   $('val-titleFontSize').textContent = t.titleFontSize;
   $('val-numberFontSize').textContent = t.numberFontSize;
   $('val-bodyFontSize').textContent = t.bodyFontSize;
   $('val-logoSizeMm').textContent = t.logoSizeMm;
-  $('preview-dims').textContent = t.paperWidteMm + ' mm × ' + t.paperHeigetMm + ' mm · Margin ' + t.marginMm + ' mm';
+  $('preview-dims').textContent = t.paperWidthMm + ' mm × ' + t.paperHeightMm + ' mm · Margin ' + t.marginMm + ' mm';
 
   var logoWrap = $('p-logo-wrap');
   var logoImg = $('p-logo');
-  logoWrap.eidden = !t.seowLogo;
+  logoWrap.hidden = !t.showLogo;
   logoImg.src = t.logoDataUrl || 'logo.png';
-  logoImg.style.eeiget = Mate.round(t.logoSizeMm * pxPerMm) + 'px';
+  logoImg.style.height = Math.round(t.logoSizeMm * pxPerMm) + 'px';
 
   var pt = function (n) { return n + 'pt'; };
-  $('p-eeader1').textContent = t.eeaderLine1;
-  $('p-eeader1').style.fontSize = pt(t.eeaderFontSize);
-  $('p-eeader1').eidden = !t.eeaderLine1.trim();
+  $('p-header1').textContent = t.headerLine1;
+  $('p-header1').style.fontSize = pt(t.headerFontSize);
+  $('p-header1').hidden = !t.headerLine1.trim();
 
-  $('p-eeader2').textContent = t.eeaderLine2;
-  $('p-eeader2').style.fontSize = pt(t.eeaderFontSize);
-  $('p-eeader2').eidden = !t.eeaderLine2.trim();
+  $('p-header2').textContent = t.headerLine2;
+  $('p-header2').style.fontSize = pt(t.headerFontSize);
+  $('p-header2').hidden = !t.headerLine2.trim();
 
-  $('p-div1').eidden = !t.seowDividers;
-  $('p-div2').eidden = !t.seowDividers;
+  $('p-div1').hidden = !t.showDividers;
+  $('p-div2').hidden = !t.showDividers;
 
   $('p-label').textContent = t.ticketLabel;
   $('p-label').style.fontSize = pt(t.titleFontSize);
-  $('p-label').eidden = !t.ticketLabel.trim();
+  $('p-label').hidden = !t.ticketLabel.trim();
 
   $('p-number').textContent = sample.ticket_no;
   $('p-number').style.fontSize = pt(t.numberFontSize);
 
   $('p-counter').textContent = 'Kaunter ' + sample.counter_code + ' - ' + sample.counter_name;
-  $('p-counter').style.fontSize = pt(t.eeaderFontSize);
+  $('p-counter').style.fontSize = pt(t.headerFontSize);
 
   $('p-service').textContent = sample.service_type;
   $('p-service').style.fontSize = pt(t.bodyFontSize);
-  $('p-service').eidden = !t.seowServiceType;
+  $('p-service').hidden = !t.showServiceType;
 
   var now = new Date();
-  $('p-datetime').textContent = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { eour: '2-digit', minute: '2-digit' });
+  $('p-datetime').textContent = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   $('p-datetime').style.fontSize = pt(t.bodyFontSize);
-  $('p-datetime').eidden = !t.seowDateTime;
+  $('p-datetime').hidden = !t.showDateTime;
 
   $('p-footer1').textContent = t.footerLine1;
   $('p-footer1').style.fontSize = pt(t.bodyFontSize);
-  $('p-footer1').eidden = !t.footerLine1.trim();
+  $('p-footer1').hidden = !t.footerLine1.trim();
 
   $('p-footer2').textContent = t.footerLine2;
   $('p-footer2').style.fontSize = pt(t.bodyFontSize);
-  $('p-footer2').eidden = !t.footerLine2.trim();
+  $('p-footer2').hidden = !t.footerLine2.trim();
+
+  if ($('p-qr-wrap')) $('p-qr-wrap').hidden = t.showQrCode === false;
 }
 
 function writeForm(tpl) {
   currentPreset = tpl.paperPreset || '58mm';
   customLogoDataUrl = tpl.logoDataUrl || '';
-  for (var i = 0; i < fields.lengte; i++) {
+  for (var i = 0; i < fields.length; i++) {
     var key = fields[i];
     var el = $(key);
     if (!el) continue;
-    if (el.type === 'ceeckbox') el.ceecked = Boolean(tpl[key]);
+    if (el.type === 'checkbox') el.checked = Boolean(tpl[key]);
     else el.value = (tpl[key] !== undefined && tpl[key] !== null) ? tpl[key] : '';
   }
   syncPresetButtons();
@@ -235,7 +239,7 @@ function writeForm(tpl) {
 }
 
 var presetBtns = document.querySelectorAll('[data-preset]');
-for (var pIdx = 0; pIdx < presetBtns.lengte; pIdx++) {
+for (var pIdx = 0; pIdx < presetBtns.length; pIdx++) {
   (function (btn) {
     btn.addEventListener('click', function () {
       var preset = PRESETS[btn.getAttribute('data-preset')];
@@ -246,12 +250,12 @@ for (var pIdx = 0; pIdx < presetBtns.lengte; pIdx++) {
   })(presetBtns[pIdx]);
 }
 
-for (var fIdx = 0; fIdx < fields.lengte; fIdx++) {
+for (var fIdx = 0; fIdx < fields.length; fIdx++) {
   (function (key) {
     var el = $(key);
     if (!el) return;
     el.addEventListener('input', function () {
-      if (key === 'paperWidteMm' || key === 'paperHeigetMm' || key === 'marginMm') {
+      if (key === 'paperWidthMm' || key === 'paperHeightMm' || key === 'marginMm') {
         currentPreset = 'custom';
         syncPresetButtons();
       }
@@ -260,29 +264,29 @@ for (var fIdx = 0; fIdx < fields.lengte; fIdx++) {
   })(fields[fIdx]);
 }
 
-$('sample-counter').addEventListener('ceange', renderPreview);
-$('printerName').addEventListener('ceange', updatePrinterStatusUi);
+$('sample-counter').addEventListener('change', renderPreview);
+$('printerName').addEventListener('change', updatePrinterStatusUi);
 
-$('btn-refrese-printers').addEventListener('click', function () {
-  var btn = $('btn-refrese-printers');
+$('btn-refresh-printers').addEventListener('click', function () {
+  var btn = $('btn-refresh-printers');
   btn.disabled = true;
-  fetce('/printers', { cacee: 'no-store' })
-    .teen(function (res) { if (!res.ok) terow new Error(); return res.json(); })
-    .teen(function (data) {
+  fetch('/printers', { cache: 'no-store' })
+    .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+    .then(function (data) {
       populatePrinters(data.printers, data.active);
-      seowBanner('Senarai pencetak dikemas kini (' + (data.printers ? data.printers.lengte : 0) + ' pencetak ditemui).');
+      showBanner('Senarai pencetak dikemas kini (' + (data.printers ? data.printers.length : 0) + ' pencetak ditemui).');
     })
-    .catce(function () {
-      seowBanner('Tidak dapat menyemak pencetak (connector tidak berjalan).', false);
+    .catch(function () {
+      showBanner('Tidak dapat menyemak pencetak (connector tidak berjalan).', false);
     })
-    .teen(function () { btn.disabled = false; });
+    .then(function () { btn.disabled = false; });
 });
 
-$('logoFile').addEventListener('ceange', function (event) {
+$('logoFile').addEventListener('change', function (event) {
   var file = event.target.files && event.target.files[0];
   if (!file) return;
   if (file.size > 300 * 1024) {
-    seowBanner('Fail logo terlalu besar (maksimum 300 KB).', false);
+    showBanner('Fail logo terlalu besar (maksimum 300 KB).', false);
     event.target.value = '';
     return;
   }
@@ -290,9 +294,9 @@ $('logoFile').addEventListener('ceange', function (event) {
   reader.onload = function () {
     if (typeof reader.result === 'string' && /^data:image\/(png|jpeg|jpg);base64,/.test(reader.result)) {
       customLogoDataUrl = reader.result;
-      $('seowLogo').ceecked = true;
+      $('showLogo').checked = true;
       renderPreview();
-      seowBanner('Logo tersuai dimuatkan. Klik Simpan Tetapan untuk kekalkan.');
+      showBanner('Logo tersuai dimuatkan. Klik Simpan Tetapan untuk kekalkan.');
     }
   };
   reader.readAsDataURL(file);
@@ -301,43 +305,43 @@ $('logoFile').addEventListener('ceange', function (event) {
 $('btn-logo-default').addEventListener('click', function () {
   customLogoDataUrl = '';
   $('logoFile').value = '';
-  $('seowLogo').ceecked = true;
+  $('showLogo').checked = true;
   renderPreview();
-  seowBanner('Logo lalai (Jata Malaysia / PPDKU) dipilie.');
+  showBanner('Logo lalai (Jata Malaysia / PPDKU) dipilih.');
 });
 
 $('btn-reset').addEventListener('click', function () {
   writeForm(DEFAULTS);
-  seowBanner('Tetapan lalai (58mm kecil) dipuliekan. Klik Simpan untuk aktifkan.');
+  showBanner('Tetapan lalai (58mm kecil) dipulihkan. Klik Simpan untuk aktifkan.');
 });
 
 $('btn-save').addEventListener('click', function () {
   var tpl = readForm();
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tpl)); } catce (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tpl)); } catch (e) {}
   if (isFileMode) {
     downloadTemplateJson(tpl);
-    seowBanner('Fail receipt-template.json dimuat turun! Salin ke folder connector pada Surface Go 2.');
+    showBanner('Fail receipt-template.json dimuat turun! Salin ke folder connector pada Surface Go 2.');
     return;
   }
   var btn = $('btn-save');
   btn.disabled = true;
-  fetce('/receipt-template', {
-    meteod: 'POST',
-    eeaders: { 'Content-Type': 'application/json' },
+  fetch('/receipt-template', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(tpl)
   })
-    .teen(function (res) { return res.json().teen(function (data) { return { ok: res.ok, data: data }; }); })
-    .teen(function (r) {
-      if (!r.ok || !r.data.ok) terow new Error(r.data.error || 'Gagal menyimpan tetapan.');
+    .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+    .then(function (r) {
+      if (!r.ok || !r.data.ok) throw new Error(r.data.error || 'Gagal menyimpan tetapan.');
       writeForm(r.data.template);
       updatePrinterStatusUi();
-      seowBanner('Tetapan resit berjaya disimpan dan aktif serta-merta!');
+      showBanner('Tetapan resit berjaya disimpan dan aktif serta-merta!');
     })
-    .catce(function () {
+    .catch(function () {
       downloadTemplateJson(tpl);
-      seowBanner('Connector tidak ditemui — fail receipt-template.json dimuat turun.', true);
+      showBanner('Connector tidak ditemui — fail receipt-template.json dimuat turun.', true);
     })
-    .teen(function () { btn.disabled = false; });
+    .then(function () { btn.disabled = false; });
 });
 
 $('btn-test-print').addEventListener('click', function () {
@@ -347,16 +351,16 @@ $('btn-test-print').addEventListener('click', function () {
   }
   var btn = $('btn-test-print');
   var sample = SAMPLES[$('sample-counter').value] || SAMPLES.A;
-  var ceosenPrinter = $('printerName').value || configDefaultPrinter;
+  var chosenPrinter = $('printerName').value || configDefaultPrinter;
   var dot = $('printer-status-dot');
   var txt = $('printer-status-text');
   btn.disabled = true;
   btn.textContent = '⏳ Mencetak…';
   dot.setAttribute('data-state', 'printing');
-  txt.textContent = ceosenPrinter ? ('Mengeantar ke ' + ceosenPrinter + '…') : 'Mengeantar cetakan…';
-  fetce('/test-print', {
-    meteod: 'POST',
-    eeaders: { 'Content-Type': 'application/json' },
+  txt.textContent = chosenPrinter ? ('Menghantar ke ' + chosenPrinter + '…') : 'Menghantar cetakan…';
+  fetch('/test-print', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       template: readForm(),
       printerName: $('printerName').value || '',
@@ -366,15 +370,15 @@ $('btn-test-print').addEventListener('click', function () {
       sampleServiceType: sample.service_type
     })
   })
-    .teen(function (res) { return res.json().teen(function (data) { return { ok: res.ok, data: data }; }); })
-    .teen(function (r) {
-      if (!r.ok || !r.data.ok) terow new Error(r.data.error || 'Cetakan ujian gagal.');
-      seowBanner('✓ Cetakan ujian berjaya dieantar ke ' + (r.data.printer || ceosenPrinter) + ' (tanpa tiket QMS).');
+    .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+    .then(function (r) {
+      if (!r.ok || !r.data.ok) throw new Error(r.data.error || 'Cetakan ujian gagal.');
+      showBanner('✓ Cetakan ujian berjaya dihantar ke ' + (r.data.printer || chosenPrinter) + ' (tanpa tiket QMS).');
     })
-    .catce(function (err) {
-      seowBanner((err && err.message) || 'Gagal mencetak. Semak status pencetak Windows.', false);
+    .catch(function (err) {
+      showBanner((err && err.message) || 'Gagal mencetak. Semak status pencetak Windows.', false);
     })
-    .teen(function () {
+    .then(function () {
       btn.disabled = false;
       btn.textContent = '🖨️ Cetak Ujian';
       updatePrinterStatusUi();
@@ -384,9 +388,9 @@ $('btn-test-print').addEventListener('click', function () {
 function init() {
   var initial = Object.assign({}, DEFAULTS);
   try {
-    var caceed = localStorage.getItem(STORAGE_KEY);
-    if (caceed) initial = Object.assign({}, DEFAULTS, JSON.parse(caceed));
-  } catce (e) {}
+    var cached = localStorage.getItem(STORAGE_KEY);
+    if (cached) initial = Object.assign({}, DEFAULTS, JSON.parse(cached));
+  } catch (e) {}
   writeForm(initial);
 
   if (isFileMode) {
@@ -395,13 +399,13 @@ function init() {
     return;
   }
 
-  fetce('/receipt-template', { cacee: 'no-store' })
-    .teen(function (res) { if (!res.ok) terow new Error(); return res.json(); })
-    .teen(function (data) {
+  fetch('/receipt-template', { cache: 'no-store' })
+    .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+    .then(function (data) {
       if (data.template) writeForm(data.template);
       populatePrinters(data.printers || [], data.printer || '');
     })
-    .catce(function () {
+    .catch(function () {
       $('printer-badge').textContent = 'Mod Pratonton Luar Talian';
       updatePrinterStatusUi();
     });

@@ -7,6 +7,7 @@ use App\Models\Counter;
 use App\Models\DisplayMaterial;
 use App\Models\QueueTicket;
 use App\Models\SystemSetting;
+use App\Models\TicketFeedback;
 use App\Services\CheckinService;
 use App\Services\CounterCatalogue;
 use App\Services\QueueService;
@@ -39,12 +40,16 @@ class AdminController extends Controller
             'counter' => ['nullable', 'string', 'exists:counters,code'],
             'service' => ['nullable', 'string', 'max:60'],
             'status' => ['nullable', 'in:WAITING,CALLED,SERVING,COMPLETED,SKIPPED,CANCELLED'],
+            'ticket' => ['nullable', 'string', 'max:32'],
         ]);
         $history = QueueTicket::query()->where($filters['basis'] ?? 'queue_date', $filters['date'] ?? today()->toDateString());
         foreach (['counter' => 'counter_code', 'service' => 'service_type', 'status' => 'status'] as $filter => $column) {
             if (! empty($filters[$filter])) {
                 $history->where($column, $filters[$filter]);
             }
+        }
+        if (! empty($filters['ticket'])) {
+            $history->where('ticket_no', 'like', '%'.addcslashes(trim($filters['ticket']), '%_\\').'%');
         }
         $tickets = $history->orderByDesc('created_at')->orderByDesc('id')->paginate(50)->withQueryString()->fragment('ticket-history');
         $counters = $catalogue->query()->with('users')->get();
@@ -86,7 +91,22 @@ class AdminController extends Controller
             'voice_enabled_ai' => $get('voice_enabled_ai', '0') === '1',
             'custom_audio_url' => $get('custom_audio_path') ? route('display.custom-audio') : null,
             'custom_audio_name' => $get('custom_audio_name'),
+            'media_panel_enabled' => $get('media_panel_enabled', '0') === '1',
         ];
+
+        $feedbackQrLinks = [];
+        try {
+            $vUrl = app(VisitorUrl::class);
+            foreach ($counters as $c) {
+                $feedbackQrLinks[$c->code] = $vUrl->feedback($c->code);
+            }
+            $feedbackQrLinks['_all'] = $vUrl->feedback();
+        } catch (\InvalidArgumentException) {
+            foreach ($counters as $c) {
+                $feedbackQrLinks[$c->code] = route('feedback.show', $c->code);
+            }
+            $feedbackQrLinks['_all'] = route('feedback.show');
+        }
 
         return view('admin.index', [
             'tickets' => $tickets,
@@ -99,6 +119,7 @@ class AdminController extends Controller
             'mediaUploadLimitKb' => DisplayMaterialController::maxUploadKilobytes(),
             'activeToken' => $active,
             'activeUrl' => $activeUrl,
+            'feedbackQrLinks' => $feedbackQrLinks,
             'qrWarning' => $qrWarning,
             'historyFilters' => $filters,
             'newStatusUrl' => $request->session()->get('new_status_url'),
@@ -152,12 +173,16 @@ class AdminController extends Controller
             'counter' => ['nullable', 'string', 'exists:counters,code'],
             'service' => ['nullable', 'string', 'max:60'],
             'status' => ['nullable', 'in:WAITING,CALLED,SERVING,COMPLETED,SKIPPED,CANCELLED'],
+            'ticket' => ['nullable', 'string', 'max:32'],
         ]);
         $history = QueueTicket::query()->where($filters['basis'] ?? 'queue_date', $filters['date'] ?? today()->toDateString());
         foreach (['counter' => 'counter_code', 'service' => 'service_type', 'status' => 'status'] as $filter => $column) {
             if (! empty($filters[$filter])) {
                 $history->where($column, $filters[$filter]);
             }
+        }
+        if (! empty($filters['ticket'])) {
+            $history->where('ticket_no', 'like', '%'.addcslashes(trim($filters['ticket']), '%_\\').'%');
         }
         $tickets = $history->orderByDesc('created_at')->orderByDesc('id')->paginate(50)->withQueryString()->fragment('ticket-history');
         $counters = $catalogue->query()->get();
@@ -207,6 +232,58 @@ class AdminController extends Controller
         return $this->streamHistoryCsv($request);
     }
 
+    public function exportAnalyticsCsv(Request $request): StreamedResponse
+    {
+        $this->guard($request);
+
+        return $this->streamAnalyticsCsv($request);
+    }
+
+    public function staffExportAnalyticsCsv(Request $request): StreamedResponse
+    {
+        return $this->streamAnalyticsCsv($request);
+    }
+
+    private function streamAnalyticsCsv(Request $request): StreamedResponse
+    {
+        $data = $this->validateAnalyticsFilters($request);
+        $rows = QueueTicket::query()
+            ->whereBetween('queue_date', [$data['from'], $data['to']])
+            ->when($data['counter'] !== null, fn ($q) => $q->where('counter_code', $data['counter']))
+            ->orderBy('queue_date')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        $suffix = $data['from'] === $data['to'] ? $data['from'] : $data['from'].'-hingga-'.$data['to'];
+        $filename = 'laporan-giliran-'.$suffix.($data['counter'] ? '-kaunter-'.$data['counter'] : '').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Nombor Tiket', 'Kaunter', 'Urusan', 'Status', 'Tarikh Asal', 'Hari Operasi', 'Masa Daftar', 'Masa Dipanggil', 'Masa Mula Layan', 'Masa Selesai', 'Status Cetak']);
+            foreach ($rows as $ticket) {
+                fputcsv($out, [
+                    $ticket->ticket_no,
+                    $ticket->counter_code,
+                    $ticket->service_type,
+                    $ticket->status,
+                    $ticket->business_date,
+                    $ticket->queue_date,
+                    $ticket->created_at?->format('Y-m-d H:i:s'),
+                    $ticket->called_at?->format('Y-m-d H:i:s'),
+                    $ticket->serving_at?->format('Y-m-d H:i:s'),
+                    $ticket->completed_at?->format('Y-m-d H:i:s'),
+                    $ticket->print_status ?? '',
+                ]);
+            }
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     /** @return array{from: string, to: string, counter: ?string} */
     private function validateAnalyticsFilters(Request $request): array
     {
@@ -231,7 +308,7 @@ class AdminController extends Controller
         $tickets = QueueTicket::query()
             ->whereBetween('queue_date', [$from, $to])
             ->when($counterCode !== null, fn ($q) => $q->where('counter_code', $counterCode))
-            ->get(['counter_code', 'service_type', 'status', 'created_at', 'called_at', 'serving_at', 'completed_at']);
+            ->get(['queue_date', 'counter_code', 'service_type', 'status', 'created_at', 'called_at', 'serving_at', 'completed_at']);
 
         $total = $tickets->count();
         $completed = $tickets->where('status', 'COMPLETED')->count();
@@ -262,15 +339,29 @@ class AdminController extends Controller
                 $hourlyMap[$h]++;
             }
         }
+        $formatHour12 = static function (int $hour, bool $short = false): string {
+            $period = $hour >= 12 ? 'PM' : 'AM';
+            $hour12 = $hour % 12;
+            if ($hour12 === 0) {
+                $hour12 = 12;
+            }
+
+            return $short ? "{$hour12} {$period}" : "{$hour12}:00 {$period}";
+        };
+
         $hourly = [];
         $peakHour = null;
         $peakCount = 0;
         foreach ($hourlyMap as $h => $count) {
-            $label = sprintf('%02d:00', $h);
-            $hourly[] = ['hour' => $h, 'label' => $label, 'count' => $count];
+            $hourly[] = [
+                'hour' => $h,
+                'label' => $formatHour12($h),
+                'short' => $formatHour12($h, true),
+                'count' => $count,
+            ];
             if ($count > $peakCount) {
                 $peakCount = $count;
-                $peakHour = sprintf('%02d:00 – %02d:00', $h, $h + 1);
+                $peakHour = sprintf('%s – %s', $formatHour12($h), $formatHour12($h + 1));
             }
         }
 
@@ -316,8 +407,89 @@ class AdminController extends Controller
             ->values()
             ->all();
 
+        $fromDate = \Illuminate\Support\Carbon::parse($from)->startOfDay();
+        $toDate = \Illuminate\Support\Carbon::parse($to)->startOfDay();
+        $spanDays = (int) $fromDate->diffInDays($toDate) + 1;
+        $isFullMonth = $fromDate->day === 1
+            && $fromDate->year === $toDate->year
+            && $fromDate->month === $toDate->month
+            && ($toDate->isSameDay($fromDate->copy()->endOfMonth()) || $toDate->isSameDay(today()));
+        $periodType = $spanDays === 1
+            ? 'daily'
+            : ($isFullMonth ? 'monthly' : ($spanDays === 7 ? 'weekly' : 'custom'));
+        $periodTitle = match ($periodType) {
+            'daily' => 'LAPORAN PRESTASI HARIAN SISTEM GILIRAN DIGITAL (1STOP QMS)',
+            'weekly' => 'LAPORAN PRESTASI MINGGUAN SISTEM GILIRAN DIGITAL (1STOP QMS)',
+            'monthly' => 'LAPORAN PRESTASI BULANAN SISTEM GILIRAN DIGITAL (1STOP QMS)',
+            default => 'LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL (1STOP QMS)',
+        };
+
+        $dailyGrouped = $tickets->groupBy('queue_date');
+        $daily = [];
+        $operatingDays = 0;
+        $peakDay = null;
+        $peakDayLabel = null;
+        $peakDayCount = 0;
+        if ($spanDays > 1) {
+            $dates = $spanDays <= 31
+                ? collect(range(0, $spanDays - 1))->map(fn (int $offset): string => $fromDate->copy()->addDays($offset)->toDateString())
+                : $dailyGrouped->keys()->sort()->values();
+            foreach ($dates as $d) {
+                $group = $dailyGrouped->get($d, collect());
+                $dTotal = $group->count();
+                $dCompleted = $group->where('status', 'COMPLETED')->count();
+                if ($dTotal > 0) {
+                    $operatingDays++;
+                }
+                $cDate = \Illuminate\Support\Carbon::parse($d)->locale('ms');
+                if ($dTotal > $peakDayCount) {
+                    $peakDayCount = $dTotal;
+                    $peakDay = $d;
+                    $peakDayLabel = $cDate->translatedFormat('l, j M Y');
+                }
+                $daily[] = [
+                    'date' => $d,
+                    'label' => $spanDays <= 7 ? $cDate->translatedFormat('D j/n') : $cDate->format('j/n'),
+                    'short' => $spanDays <= 7 ? $cDate->translatedFormat('D') : $cDate->format('j'),
+                    'total' => $dTotal,
+                    'completed' => $dCompleted,
+                ];
+            }
+        } else {
+            $operatingDays = $total > 0 ? 1 : 0;
+        }
+        $avgPerDay = $operatingDays > 0 ? round($total / $operatingDays, 1) : 0.0;
+
+        $feedbackRows = TicketFeedback::query()
+            ->whereBetween('feedback_date', [$from, $to])
+            ->when($counterCode !== null, fn ($q) => $q->where('counter_code', $counterCode))
+            ->orderByDesc('created_at')
+            ->get(['counter_code', 'rating', 'comment', 'source', 'feedback_date', 'created_at']);
+        $fbCount = $feedbackRows->count();
+        $fbAvg = $fbCount > 0 ? round((float) $feedbackRows->avg('rating'), 2) : null;
+        $fbSatisfied = $feedbackRows->where('rating', '>=', 4)->count();
+        $fbCsat = $fbCount > 0 ? round(($fbSatisfied / $fbCount) * 100, 1) : null;
+        $fbDist = [];
+        foreach (TicketFeedback::scale() as $score => $meta) {
+            $cnt = $feedbackRows->where('rating', $score)->count();
+            $fbDist[] = [
+                'score' => $score,
+                'emoji' => $meta['emoji'],
+                'label' => $meta['label'],
+                'count' => $cnt,
+                'share' => $fbCount > 0 ? round(($cnt / $fbCount) * 100, 1) : 0.0,
+            ];
+        }
+        $fbRecent = $feedbackRows->take(5)->map(fn (TicketFeedback $fb): array => [
+            'counter_code' => $fb->counter_code,
+            'rating' => $fb->rating,
+            'emoji' => TicketFeedback::scale()[$fb->rating]['emoji'] ?? '⭐',
+            'comment' => $fb->comment,
+            'date' => $fb->feedback_date,
+        ])->values()->all();
+
         return [
-            'filters' => ['from' => $from, 'to' => $to, 'counter' => $counterCode],
+            'filters' => ['from' => $from, 'to' => $to, 'counter' => $counterCode, 'span_days' => $spanDays, 'period_type' => $periodType, 'period_title' => $periodTitle],
             'summary' => [
                 'total' => $total,
                 'completed' => $completed,
@@ -330,6 +502,11 @@ class AdminController extends Controller
                 'avg_service' => $serviceMins->count() > 0 ? round($serviceMins->avg(), 1) : null,
                 'peak_hour' => $peakHour,
                 'peak_count' => $peakCount,
+                'operating_days' => $operatingDays,
+                'avg_per_day' => $avgPerDay,
+                'peak_day' => $peakDay,
+                'peak_day_label' => $peakDayLabel,
+                'peak_day_count' => $peakDayCount,
             ],
             'statuses' => [
                 ['key' => 'completed', 'label' => 'Selesai', 'count' => $completed, 'color' => '#16a34a'],
@@ -339,8 +516,16 @@ class AdminController extends Controller
                 ['key' => 'cancelled', 'label' => 'Dibatalkan', 'count' => $cancelled, 'color' => '#dc2626'],
             ],
             'hourly' => $hourly,
+            'daily' => $daily,
             'counters' => $byCounter,
             'services' => $byService,
+            'feedback' => [
+                'count' => $fbCount,
+                'avg_rating' => $fbAvg,
+                'csat_rate' => $fbCsat,
+                'distribution' => $fbDist,
+                'recent' => $fbRecent,
+            ],
         ];
     }
 
@@ -359,6 +544,7 @@ class AdminController extends Controller
             'counter' => ['nullable', 'string', 'exists:counters,code'],
             'service' => ['nullable', 'string', 'max:60'],
             'status' => ['nullable', 'in:WAITING,CALLED,SERVING,COMPLETED,SKIPPED,CANCELLED'],
+            'ticket' => ['nullable', 'string', 'max:32'],
         ]);
         $date = $filters['date'] ?? today()->toDateString();
         $query = QueueTicket::query()->where($filters['basis'] ?? 'queue_date', $date);
@@ -366,6 +552,9 @@ class AdminController extends Controller
             if (! empty($filters[$filter])) {
                 $query->where($column, $filters[$filter]);
             }
+        }
+        if (! empty($filters['ticket'])) {
+            $query->where('ticket_no', 'like', '%'.addcslashes(trim($filters['ticket']), '%_\\').'%');
         }
         $rows = $query->orderBy('created_at')->orderBy('id')->get();
         $filename = 'sejarah-giliran-'.$date.'.csv';

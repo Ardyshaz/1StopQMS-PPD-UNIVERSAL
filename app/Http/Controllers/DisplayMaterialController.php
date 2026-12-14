@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DisplayMaterial;
+use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ class DisplayMaterialController extends Controller
 {
     public const MAX_FILE_SIZE_KB = 51200;
 
-    private const TYPES = ['image', 'video', 'pdf', 'announcement'];
+    private const TYPES = ['image', 'video', 'pdf', 'announcement', 'qr'];
+
+    /** Types whose content lives in `body` instead of an uploaded file. */
+    public const TEXT_TYPES = ['announcement', 'qr'];
 
     private const IMAGE_FITS = ['contain', 'cover'];
 
@@ -61,6 +65,9 @@ class DisplayMaterialController extends Controller
         } elseif ($type === 'announcement') {
             $rules['file'] = ['prohibited'];
             $rules['body'] = ['required', 'string', 'max:800'];
+        } elseif ($type === 'qr') {
+            $rules['file'] = ['prohibited'];
+            $rules['body'] = ['required', 'string', 'max:800', 'url:http,https'];
         }
 
         return $rules;
@@ -114,7 +121,7 @@ class DisplayMaterialController extends Controller
         $this->guard($request);
 
         $type = (string) $request->input('type', $material->type);
-        $data = $request->validate($this->rulesFor($type, $type !== 'announcement' && $type !== $material->type));
+        $data = $request->validate($this->rulesFor($type, ! in_array($type, self::TEXT_TYPES, true) && $type !== 'announcement' && $type !== $material->type));
 
         $attributes = [
             'type' => $data['type'],
@@ -128,22 +135,23 @@ class DisplayMaterialController extends Controller
         ];
 
         $newPath = null;
-        if (isset($data['file']) && $type !== 'announcement') {
+        $isText = in_array($type, self::TEXT_TYPES, true);
+        if (isset($data['file']) && ! $isText) {
             $attributes['file_path'] = $data['file']->store('display-materials', 'local');
             $attributes['mime_type'] = $data['file']->getMimeType();
             $newPath = $attributes['file_path'];
             if (! $newPath) {
                 throw new \RuntimeException('Penyimpanan bahan gagal.');
             }
-        } elseif ($type === 'announcement') {
+        } elseif ($isText) {
             $attributes['file_path'] = null;
             $attributes['mime_type'] = null;
         }
 
         try {
-            $oldPath = DB::transaction(function () use ($material, $attributes, $type, $newPath): ?string {
+            $oldPath = DB::transaction(function () use ($material, $attributes, $type, $newPath, $isText): ?string {
                 $current = DisplayMaterial::query()->whereKey($material->id)->lockForUpdate()->firstOrFail();
-                if ($type !== 'announcement' && $newPath === null) {
+                if (! $isText && $newPath === null) {
                     $allowed = ['image' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], 'video' => ['video/mp4', 'video/webm'], 'pdf' => ['application/pdf']];
                     $detected = $current->file_path && Storage::disk('local')->exists($current->file_path)
                         ? mime_content_type(Storage::disk('local')->path($current->file_path)) : null;
@@ -155,7 +163,7 @@ class DisplayMaterialController extends Controller
                 $old = $current->file_path;
                 $current->update($attributes);
 
-                return ($newPath !== null || $type === 'announcement') ? $old : null;
+                return ($newPath !== null || $isText) ? $old : null;
             });
         } catch (\Throwable $e) {
             if ($newPath) {
@@ -168,6 +176,21 @@ class DisplayMaterialController extends Controller
         }
 
         return back()->with('success', 'Bahan paparan berjaya dikemas kini.');
+    }
+
+    /**
+     * Global switch: show the rotating media panel on /display (TV) or keep the
+     * full-screen queue board. Individual materials keep their own is_active flag.
+     */
+    public function panel(Request $request): RedirectResponse
+    {
+        $this->guard($request);
+        $enabled = $request->validate(['enabled' => ['required', 'in:0,1']])['enabled'] === '1';
+        SystemSetting::set('media_panel_enabled', $enabled ? '1' : '0');
+
+        return back()->with('success', $enabled
+            ? 'Panel bahan paparan DIAKTIFKAN. Skrin TV kini memaparkan giliran bersama bahan media.'
+            : 'Panel bahan paparan DINYAHAKTIFKAN. Skrin TV kembali ke papan giliran penuh.');
     }
 
     public function toggle(Request $request, DisplayMaterial $material): RedirectResponse

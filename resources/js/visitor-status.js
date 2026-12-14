@@ -19,20 +19,28 @@ export function renderVisitorStatus(root, data) {
         carry.hidden = ticket.business_date >= ticket.queue_date;
         carry.textContent = `Giliran asal ${ticket.business_date} dibawa ke ${ticket.queue_date} tanpa menukar nombor atau status perkhidmatan.`;
     }
+    const feedbackCard = root.querySelector('[data-feedback-card]');
+    if (feedbackCard && ['CALLED', 'SERVING', 'COMPLETED'].includes(ticket.status)) {
+        feedbackCard.hidden = false;
+    }
 }
 
 export function initVisitorStatus(root) {
     const connection = root.querySelector('[data-status-connection]');
     const alertToggle = root.querySelector('[data-alert-toggle]');
     let alertsEnabled = false;
+    let wakeLock = null;
     let lastStatus = null;
     let lastAhead = null;
 
-    const triggerVisitorAlert = (urgent) => {
+    const triggerVisitorAlert = (urgent, message = null) => {
         if (!alertsEnabled) return;
         try {
             if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-                navigator.vibrate(urgent ? [250, 120, 250, 120, 350] : [180, 100, 180]);
+                navigator.vibrate(urgent ? [300, 120, 300, 120, 450] : [180, 100, 180]);
+            }
+            if (message && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                new Notification('1Stop QMS — Giliran Anda', { body: message, tag: 'ppdku-qms-turn' });
             }
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (!Ctx) return;
@@ -53,11 +61,22 @@ export function initVisitorStatus(root) {
         } catch {}
     };
 
-    alertToggle?.addEventListener('click', () => {
+    alertToggle?.addEventListener('click', async () => {
         alertsEnabled = !alertsEnabled;
         alertToggle.setAttribute('aria-pressed', String(alertsEnabled));
         alertToggle.textContent = alertsEnabled ? '🔔 Bunyi & Getar Aktif' : '🔔 Aktifkan Bunyi & Getar';
-        if (alertsEnabled) triggerVisitorAlert(false);
+        if (alertsEnabled) {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                Notification.requestPermission?.().catch(() => {});
+            }
+            if (navigator.wakeLock?.request) {
+                navigator.wakeLock.request('screen').then((lock) => { wakeLock = lock; }).catch(() => {});
+            }
+            triggerVisitorAlert(false);
+        } else if (wakeLock) {
+            wakeLock.release?.().catch(() => {});
+            wakeLock = null;
+        }
     });
 
     const poller = createPoller(async (signal) => {
@@ -65,9 +84,9 @@ export function initVisitorStatus(root) {
         if (!data.ticket || !Number.isInteger(data.ahead) || !data.estimate) throw new Error('Invalid visitor state');
         renderVisitorStatus(root, data);
         if (lastStatus !== null && data.ticket.status === 'CALLED' && lastStatus !== 'CALLED') {
-            triggerVisitorAlert(true);
-        } else if (lastAhead !== null && data.ticket.status === 'WAITING' && data.ahead <= 1 && lastAhead > 1) {
-            triggerVisitorAlert(false);
+            triggerVisitorAlert(true, `Nombor ${data.ticket.ticket_no} dipanggil! Sila ke Kaunter ${data.ticket.counter_code}.`);
+        } else if (lastAhead !== null && data.ticket.status === 'WAITING' && data.ahead <= 2 && lastAhead > 2) {
+            triggerVisitorAlert(false, `Giliran anda hampir tiba (${data.ahead} orang lagi di hadapan).`);
         }
         lastStatus = data.ticket.status;
         lastAhead = data.ahead;

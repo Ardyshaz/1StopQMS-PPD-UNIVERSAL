@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pereka Resit Kiosk — PPD Kinta Utara</title>
+  <title>Pereka Resit Kiosk — PPD Contoh</title>
   <link rel="stylesheet" href="designer.css?v=3">
 </head>
 <body>
@@ -162,6 +162,7 @@
           <label class="check"><input type="checkbox" id="showDividers"> Papar garis pemisah putus-putus</label>
           <label class="check"><input type="checkbox" id="showDateTime"> Papar tarikh &amp; masa cetakan</label>
           <label class="check"><input type="checkbox" id="showServiceType"> Papar baris nama urusan (Service Type)</label>
+          <label class="check"><input type="checkbox" id="showQrCode"> Cetak Kod QR status &amp; penilaian pada tiket (~2 cm)</label>
         </div>
       </div>
     </section>
@@ -195,6 +196,10 @@
             <hr class="r-divider" id="p-div2">
             <div class="r-body" id="p-footer1"></div>
             <div class="r-body" id="p-footer2"></div>
+            <div class="r-qr-wrap" id="p-qr-wrap" style="margin-top:6px;text-align:center">
+              <div style="display:inline-grid;place-items:center;width:54px;height:54px;border:2px solid #0f172a;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:.08em">QR</div>
+              <div class="r-body" style="font-size:7pt;margin-top:2px">Imbas QR: Pantau giliran &amp; nilai</div>
+            </div>
           </div>
         </div>
       </div>

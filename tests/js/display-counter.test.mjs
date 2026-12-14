@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCounterCard } from '../../resources/js/display-counter.js';
+import { createCounterCard, createRecentCallRow } from '../../resources/js/display-counter.js';
 
 // A small DOM test double makes any HTML-parsing sink fail immediately. The
 // tests exercise the production renderer without adding a DOM dependency.
@@ -129,4 +129,22 @@ test('additional counter C renders its own identity, theme, officer and queue', 
     assert.equal(byClass(card, 'big-number').textContent, 'C-001');
     assert.equal(byClass(card, 'display-call').textContent, 'SILA KE KAUNTER C');
     assert.deepEqual(descendants(card).filter((node) => node.className === 'queue-val').map((node) => node.textContent), ['C-002', '2 Orang']);
+});
+
+test('recent call rows apply each counter color theme to the row and counter badge', () => {
+    const rowA = createRecentCallRow({ ticket_no: '1018', counter_code: 'A', color_theme: 'blue', time: '12:10 PM' }, { isLatest: false }, dom);
+    assert.equal(rowA.className, 'recent-call-row theme-blue');
+    assert.equal(byClass(rowA, 'recent-call-num').textContent, '1018');
+    assert.equal(byClass(rowA, 'recent-call-counter').className, 'recent-call-counter theme-blue');
+    assert.equal(byClass(rowA, 'recent-call-counter').textContent, 'KAUNTER A');
+    assert.equal(byClass(rowA, 'recent-call-time').textContent, '12:10 PM');
+
+    const rowB = createRecentCallRow({ ticket_no: '2020', counter_code: 'B', time: '12:17 PM' }, { isLatest: true, theme: 'emerald' }, dom);
+    assert.equal(rowB.className, 'recent-call-row theme-emerald is-latest');
+    assert.equal(byClass(rowB, 'recent-call-counter').className, 'recent-call-counter theme-emerald');
+    assert.equal(byClass(rowB, 'recent-call-counter').textContent, 'KAUNTER B');
+
+    const fallback = createRecentCallRow({ ticket_no: '9999', counter_code: 'Z', color_theme: '<script>' }, {}, dom);
+    assert.equal(fallback.className, 'recent-call-row theme-amber');
+    assert.equal(byClass(fallback, 'recent-call-counter').className, 'recent-call-counter theme-amber');
 });

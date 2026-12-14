@@ -1,7 +1,7 @@
 {{-- TAB 5: SEJARAH GILIRAN HARI INI --}}
 @php
     $historyRoute = $historyRoute ?? route('admin');
-    $exportRoute = $exportRoute ?? route('admin.history.export', request()->only(['date', 'basis', 'counter', 'service', 'status']));
+    $exportRoute = $exportRoute ?? route('admin.history.export', request()->only(['date', 'basis', 'counter', 'service', 'status', 'ticket']));
     $readOnly = $readOnly ?? false;
 @endphp
 <div class="admin-tab-pane {{ $activeSection === 'ticket-history' ? 'is-active' : '' }}" data-admin-tab-pane="ticket-history" id="admin-panel-ticket-history" role="tabpanel" aria-labelledby="admin-tab-ticket-history">
@@ -23,6 +23,7 @@
             <label>Asas tarikh <select name="basis">@foreach(['queue_date' => 'Hari operasi (termasuk dibawa)', 'business_date' => 'Tarikh tiket asal'] as $value => $label)<option value="{{ $value }}" @selected(($historyFilters['basis'] ?? 'queue_date') === $value)>{{ $label }}</option>@endforeach</select></label>
             <label>Kaunter <select name="counter"><option value="">Semua</option>@foreach($counters as $counter)<option value="{{ $counter->code }}" @selected(($historyFilters['counter'] ?? '') === $counter->code)>{{ $counter->code }} — {{ $counter->name }}</option>@endforeach</select></label>
             <label>Status <select name="status"><option value="">Semua</option>@foreach(['WAITING','CALLED','SERVING','COMPLETED','SKIPPED','CANCELLED'] as $status)<option @selected(($historyFilters['status'] ?? '') === $status)>{{ $status }}</option>@endforeach</select></label>
+            <label>Nombor Tiket <input type="search" name="ticket" maxlength="32" value="{{ $historyFilters['ticket'] ?? '' }}" placeholder="cth: 1087"></label>
             <label>Urusan <input name="service" maxlength="60" value="{{ $historyFilters['service'] ?? '' }}" placeholder="Nama urusan tepat"></label>
             <div class="filter-submit">
                 <button type="submit" class="button wide">Tapis Sejarah</button>
@@ -31,7 +32,7 @@
 
         {{ $tickets->links() }}
 
-        <div class="table-wrap">
+        <div class="table-wrap table-scroll-sticky">
             <table class="table">
                 <thead>
                     <tr>

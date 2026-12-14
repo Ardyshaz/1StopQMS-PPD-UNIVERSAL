@@ -141,7 +141,8 @@ Panel Admin dibahagikan kepada 6 tab kawalan berkuasa:
   - Pilih suara Bahasa Melayu (untuk Azure: Yasmin/Osman; untuk Google: Wavenet A–D / Standard A–B), kemudian klik **Uji Suara AI** untuk mendengar sampel.
 
 ### Tab 2: Pengurusan Bahan Paparan TV (`#tv-materials`)
-- Memuat naik **gambar** (JPG, PNG, WebP, GIF), **video** (MP4, WebM), **dokumen PDF**, atau **hebahan teks** — had aplikasi 50MB, atau had PHP sebenar jika lebih rendah (rujuk label borang).
+- **Suis Global Enable / Disable Panel Bahan Paparan**: Mengawal sama ada skrin TV (`/display`) memaparkan **papan giliran penuh** sahaja (*Disabled*, lalai) atau **giliran + ruangan bahan media** (*Enabled*, bertukar secara langsung tanpa muat semula skrin).
+- Memuat naik **gambar** (JPG, PNG, WebP, GIF), **video** (MP4, WebM), **dokumen PDF**, **kod QR (pautan URL)**, atau **hebahan teks** melalui kotak **seret & lepas (drag-and-drop)** dengan pratonton serta-merta — had aplikasi 50MB, atau had PHP sebenar jika lebih rendah.
 - **Kategori** pilihan untuk setiap bahan (cth: Pengumuman, Hebahan, Video Korporat).
 - **Pilihan mengikut jenis bahan**:
   - Gambar: pilihan saiz **Muat penuh (Contain)** atau **Isi penuh (Cover - crop)**.
@@ -167,13 +168,15 @@ Panel Admin dibahagikan kepada 6 tab kawalan berkuasa:
 ### Tab 4: QR Check-In & Tiket Kecemasan (`#qr-tickets`)
 - **Jana Sesi Hari Ini**: Menjana kod QR check-in baharu yang sah sehingga tengah malam waktu Malaysia.
 - **Cipta Tiket Kecemasan**: Digunakan oleh staf kaunter untuk menjana tiket secara manual sekiranya pelawat tidak membawa telefon pintar atau menghadapi masalah mengimbas QR.
+- **QR Penilaian Kepuasan — Meja Kaunter (`/nilai/{counter}`)**: Pratonton QR secara langsung untuk setiap kaunter beserta butang **Salin Pautan** dan **Cetak Standee** bagi pengunjung yang ingin memberi penilaian 1–5 emoji walaupun tidak menyimpan tiket kertas.
 
 ### Tab 5: Prestasi Kaunter (`#counter-stats`)
-- Ringkasan analitik harian bagi setiap kaunter: Jumlah tiket, sedang menunggu, selesai berkhidmat, dan tiket dilangkau.
-- Purata masa menunggu pelanggan dan purata masa servis pegawai.
+- **Laporan Harian, Mingguan & Bulanan**: Pilihan pantas (*Hari Ini*, *Minggu Ini*, *Minggu Lepas*, *Bulan Ini*, *Bulan Lepas*) serta pemilih **Pilih Bulan** (`month`) dan julat tarikh tersuai.
+- **Graf & Analitik**: Carta pai taburan status, beban mengikut jam (`08:00–17:00`), **Trend Giliran Harian** (hari beroperasi, purata tiket/hari & hari puncak), perbandingan kaunter, pecahan urusan, serta **Kepuasan Pelanggan (CSAT 1–5 Emoji)**.
+- **Eksport Rasmi**: Muat turun **Laporan PDF (A4)** bertajuk automatik (*Harian / Mingguan / Bulanan*) dan **CSV Julat Tarikh** (`/admin/analytics/export`).
 
 ### Tab 6: Sejarah Giliran (`#ticket-history`)
-- Sejarah 50 tiket setiap halaman, dengan penapis tarikh/asas hari operasi atau tarikh asal, kaunter, status dan urusan. Statistik kekal untuk hari operasi semasa.
+- Sejarah 50 tiket setiap halaman dengan pengepala jadual melekat (*sticky header*), carian separa **Nombor Tiket**, serta penapis tarikh/asas hari operasi atau tarikh asal, kaunter, status, urusan dan muat turun CSV. Statistik kekal untuk hari operasi semasa.
 
 ### Tab Skrip Suara AI (`#voice-scripts`)
 - Paparan **format panggilan giliran automatik** dan contoh ayat sebenar.

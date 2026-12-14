@@ -1,5 +1,25 @@
 const THEMES = new Set(['blue', 'emerald', 'indigo', 'amber', 'rose', 'cyan']);
 
+export const resolveCounterTheme = (theme) => (THEMES.has(theme) ? theme : 'amber');
+
+export const createRecentCallRow = (item, { isLatest = false, theme = null } = {}, dom = document) => {
+    const element = (tag, className = '', text = null) => {
+        const node = dom.createElement(tag);
+        node.className = className;
+        if (text !== null) node.textContent = String(text);
+        return node;
+    };
+    const resolvedTheme = resolveCounterTheme(item.color_theme ?? theme);
+    const row = element('div', `recent-call-row theme-${resolvedTheme}${isLatest ? ' is-latest' : ''}`);
+    const num = element('strong', 'recent-call-num', item.ticket_no ?? '');
+    const meta = element('div', 'recent-call-meta');
+    const badge = element('span', `recent-call-counter theme-${resolvedTheme}`, `KAUNTER ${item.counter_code ?? ''}`);
+    const time = element('span', 'recent-call-time', item.time || '');
+    meta.append(badge, time);
+    row.append(num, meta);
+    return row;
+};
+
 // Both the lobby display and admin preview use this renderer. Editable values
 // are text nodes or attribute values; they are never parsed as HTML.
 export const createCounterCard = (code, info, dom = document) => {
@@ -13,7 +33,7 @@ export const createCounterCard = (code, info, dom = document) => {
     const called = current?.status === 'CALLED' || current?.status === 'SERVING';
     const paused = info.status === 'PAUSED';
     const closed = info.status === 'CLOSED' || info.is_active === false;
-    const theme = THEMES.has(info.color_theme) ? info.color_theme : 'amber';
+    const theme = resolveCounterTheme(info.color_theme);
     let stateClass = 'state-ready';
     let stateLabel = 'BEROPERASI';
     let callText = 'BELUM ADA GILIRAN';

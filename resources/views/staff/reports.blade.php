@@ -35,13 +35,14 @@
 
 @include('admin.partials.counter-stats', [
     'analyticsUrl' => route('staff.reports.analytics'),
+    'analyticsCsvUrl' => route('staff.reports.analytics.export'),
     'reportPdfUrl' => route('staff.reports.pdf'),
     'readOnly' => true,
 ])
 
 @include('admin.partials.ticket-history', [
     'historyRoute' => route('staff.reports'),
-    'exportRoute' => route('staff.reports.export', request()->only(['date', 'basis', 'counter', 'service', 'status'])),
+    'exportRoute' => route('staff.reports.export', request()->only(['date', 'basis', 'counter', 'service', 'status', 'ticket'])),
     'readOnly' => true,
 ])
 @endsection

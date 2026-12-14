@@ -38,14 +38,22 @@ LOG_FILE="/tmp/ppdku-dual-kiosk.log"
         fi
     fi
 
-    # 1. Start Ticket Kiosk (Chromium) on Primary screen (Lenovo)
+    # 1. Wait for local kiosk connector before launching Chromium (avoid cold-boot race)
+    for _ in $(seq 1 30); do
+        if curl -fsS --max-time 2 "http://127.0.0.1:17883/health" >/dev/null 2>&1; then
+            break
+        fi
+        sleep 1
+    done
+
+    # Start Ticket Kiosk (Chromium) on Primary screen (Lenovo)
     if ! pgrep -f "ppdku-chrome-kiosk" >/dev/null 2>&1; then
         echo "[$(date '+%F %T')] Melancarkan Ticket Kiosk..."
         nohup "$SCRIPT_DIR/launch-kiosk.sh" >/tmp/ppdku-kiosk.log 2>&1 &
     fi
 
-    # 2. Start Paparan TV (Microsoft Edge + Yasmin voice) on Secondary HDMI TV (Haier)
-    sleep 2
+    # 2. Stagger Edge launch (8s) so spinning HDD cold-boot I/O does not crash Chromium NetworkService
+    sleep 8
     if ! pgrep -f "ppdku-edge-tv" >/dev/null 2>&1; then
         echo "[$(date '+%F %T')] Melancarkan Paparan TV (Edge + Yasmin)..."
         nohup "$SCRIPT_DIR/launch-tv.sh" >/tmp/ppdku-tv.log 2>&1 &

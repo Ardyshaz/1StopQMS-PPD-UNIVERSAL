@@ -262,8 +262,8 @@ class PreGoLiveEnhancementsTest extends TestCase
         $this->actingAs($this->admin)->get("/admin/report/pdf?from={$today}&to={$today}")
             ->assertOk()
             ->assertSee(strtoupper((string) config('qms.org_name')))
-            ->assertSee('LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL')
-            ->assertSee('Ringkasan Eksekutif')
+            ->assertSee('LAPORAN PRESTASI HARIAN SISTEM GILIRAN DIGITAL')
+            ->assertSee('Laporan ini dijana secara automatik daripada Sistem Giliran Digital 1Stop QMS')
             ->assertSee('ppdku-crest-cropped.png');
     }
 

@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { createCounterCard } from './display-counter.js';
+import { createCounterCard, createRecentCallRow } from './display-counter.js';
 import { preventDuplicateSubmission } from './ticket-submission.js';
 import { createPoller, fetchJson, consumeCalls, shouldResumeCursor } from './live-polling.js';
 import { createAudioGate, createAnnouncementQueue, playAudio, playTones, speakLocal, announceCall } from './announcement-queue.js';
@@ -70,10 +70,10 @@ if (localDates.length && localTimes.length) {
     window.setInterval(refreshLocalClock, 1000);
 }
 
-const qrCanvas = document.querySelector('[data-qr-url]');
-if (qrCanvas) {
-    QRCode.toCanvas(qrCanvas, qrCanvas.dataset.qrUrl, { width: 280, margin: 2, errorCorrectionLevel: 'Q' });
-}
+document.querySelectorAll('[data-qr-url]').forEach((qrCanvas) => {
+    const size = Math.max(120, Math.min(320, Number(qrCanvas.dataset.qrSize) || 280));
+    QRCode.toCanvas(qrCanvas, qrCanvas.dataset.qrUrl, { width: size, margin: 2, errorCorrectionLevel: 'Q' });
+});
 
 const statusPage = document.querySelector('[data-status-page]');
 if (statusPage) {
@@ -102,17 +102,28 @@ if (materialType) {
     const mediaOptions = document.querySelector('[data-material-media-options]');
     const imageOptions = document.querySelector('[data-material-image-options]');
     const videoOptions = document.querySelector('[data-material-video-options]');
+    const qrSection = document.querySelector('[data-material-qr]');
+    const qrInput = document.querySelector('#material_qr_url');
     const syncMaterialForm = () => {
         const type = materialType.value;
         const isAnnouncement = type === 'announcement';
+        const isQr = type === 'qr';
+        const isText = isAnnouncement || isQr;
         const isVideo = type === 'video';
         const isImage = type === 'image';
         const isPdf = type === 'pdf';
-        fileSection.hidden = isAnnouncement;
-        fileInput.required = !isAnnouncement;
+        fileSection.hidden = isText;
+        fileInput.required = !isText;
+        fileInput.disabled = isText;
         fileInput.accept = isVideo ? '.mp4,.webm' : isImage ? '.jpg,.jpeg,.png,.webp,.gif' : '.pdf';
         bodySection.hidden = !isAnnouncement;
         bodyInput.required = isAnnouncement;
+        bodyInput.disabled = !isAnnouncement;
+        if (qrSection && qrInput) {
+            qrSection.hidden = !isQr;
+            qrInput.required = isQr;
+            qrInput.disabled = !isQr;
+        }
         durationSection.hidden = false;
         if (mediaOptions) mediaOptions.hidden = !(isVideo || isImage);
         if (imageOptions) imageOptions.hidden = !isImage;
@@ -120,6 +131,82 @@ if (materialType) {
     };
     materialType.addEventListener('change', syncMaterialForm);
     syncMaterialForm();
+
+    const dropzone = document.querySelector('[data-file-dropzone]');
+    const dropPrompt = document.querySelector('[data-file-prompt]');
+    const dropPreview = document.querySelector('[data-file-preview]');
+    if (dropzone && fileInput && dropPrompt && dropPreview) {
+        let previewObjectUrl = null;
+        const formatSize = (bytes) => bytes >= 1048576
+            ? `${(bytes / 1048576).toFixed(2)} MB`
+            : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        const renderFilePreview = () => {
+            if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
+            const file = fileInput.files?.[0];
+            dropPreview.replaceChildren();
+            if (!file) {
+                dropPrompt.hidden = false;
+                dropPreview.hidden = true;
+                dropzone.classList.remove('has-file');
+                return;
+            }
+            dropPrompt.hidden = true;
+            dropPreview.hidden = false;
+            dropzone.classList.add('has-file');
+
+            const thumb = document.createElement('div');
+            thumb.className = 'upload-preview-thumb';
+            if (file.type.startsWith('image/')) {
+                previewObjectUrl = URL.createObjectURL(file);
+                const img = document.createElement('img');
+                img.src = previewObjectUrl;
+                img.alt = file.name;
+                thumb.append(img);
+            } else if (file.type.startsWith('video/')) {
+                previewObjectUrl = URL.createObjectURL(file);
+                const vid = document.createElement('video');
+                vid.src = previewObjectUrl;
+                vid.muted = true;
+                vid.playsInline = true;
+                vid.preload = 'metadata';
+                thumb.append(vid);
+            } else {
+                const badge = document.createElement('div');
+                badge.className = 'material-thumb-pdf';
+                badge.textContent = file.name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'FAIL';
+                thumb.append(badge);
+            }
+
+            const meta = document.createElement('div');
+            meta.className = 'upload-preview-meta';
+            const nameEl = document.createElement('strong');
+            nameEl.textContent = file.name;
+            const infoEl = document.createElement('span');
+            infoEl.className = 'muted';
+            infoEl.textContent = `${formatSize(file.size)} · Klik atau seret fail lain untuk tukar`;
+            meta.append(nameEl, infoEl);
+
+            dropPreview.append(thumb, meta);
+        };
+
+        fileInput.addEventListener('change', renderFilePreview);
+        ['dragenter', 'dragover'].forEach((evt) => {
+            dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+            dropzone.addEventListener(evt, () => dropzone.classList.remove('is-dragover'));
+        });
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (!e.dataTransfer?.files?.length) return;
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(e.dataTransfer.files[0]);
+                fileInput.files = dt.files;
+                renderFilePreview();
+            } catch {}
+        });
+    }
 }
 
 const display = document.querySelector('[data-display]');
@@ -133,6 +220,10 @@ if (display) {
     const announcement = document.querySelector('[data-announcement]');
     const mediaStage = document.querySelector('[data-media-stage]');
     const mediaCaption = document.querySelector('[data-media-caption]');
+    const mediaPanel = document.querySelector('[data-media-panel]');
+    const displayMain = document.querySelector('[data-display-main]');
+    const mediaProgress = document.querySelector('[data-media-progress]');
+    let mediaEnabled = !!(mediaPanel && !mediaPanel.hidden);
     let mediaItems = [];
     let mediaFingerprint = '';
     let mediaIndex = 0;
@@ -142,9 +233,40 @@ if (display) {
     const countersNode = document.querySelector('[data-counters]');
     let counterFingerprint = '';
     const advanceMedia = () => {
-        if (!mediaItems.length) return;
+        if (!mediaItems.length || !mediaEnabled) return;
         mediaIndex = (mediaIndex + 1) % mediaItems.length;
         renderMedia();
+    };
+    const startProgress = (seconds) => {
+        if (!mediaProgress) return;
+        mediaProgress.style.transition = 'none';
+        mediaProgress.style.width = '0%';
+        if (!seconds || seconds <= 0) return;
+        void mediaProgress.offsetWidth;
+        mediaProgress.style.transition = `width ${seconds}s linear`;
+        mediaProgress.style.width = '100%';
+    };
+    const stopMedia = () => {
+        if (mediaTimer) window.clearTimeout(mediaTimer);
+        mediaTimer = null;
+        if (pdfCleanup) { pdfCleanup(); pdfCleanup = null; }
+        if (currentVideo) { currentVideo.pause(); currentVideo.removeAttribute('src'); currentVideo.load(); }
+        currentVideo = null;
+        startProgress(0);
+    };
+    const applyMediaMode = (enabled) => {
+        if (!mediaPanel || !displayMain) return;
+        const next = !!enabled;
+        displayMain.classList.toggle('is-media-on', next);
+        mediaPanel.hidden = !next;
+        if (next === mediaEnabled) return;
+        mediaEnabled = next;
+        if (!next) {
+            stopMedia();
+            mediaStage.replaceChildren();
+            mediaItems = [];
+            mediaFingerprint = '';
+        }
     };
     const loadPdfJs = () => {
         return new Promise((resolve, reject) => {
@@ -212,6 +334,7 @@ if (display) {
                 }, item.duration_seconds * 1000);
             }
             mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * pageCount * 1000);
+            startProgress(item.duration_seconds * pageCount);
         } catch (e) {
             const fallback = document.createElement('p');
             fallback.className = 'muted';
@@ -220,17 +343,39 @@ if (display) {
             mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * 1000);
         }
     };
+    const renderQr = (item) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'display-qr-wrap';
+        const frame = document.createElement('div');
+        frame.className = 'display-qr-frame';
+        const canvas = document.createElement('canvas');
+        canvas.className = 'display-qr-canvas';
+        frame.append(canvas);
+        const title = document.createElement('strong');
+        title.className = 'display-qr-title';
+        title.textContent = item.title;
+        const hint = document.createElement('span');
+        hint.className = 'display-qr-hint';
+        hint.textContent = 'Imbas kod QR dengan kamera telefon anda';
+        const url = document.createElement('span');
+        url.className = 'display-qr-url';
+        url.textContent = String(item.body || '').replace(/^https?:\/\//, '');
+        wrap.append(frame, title, hint, url);
+        mediaStage.append(wrap);
+        const size = Math.max(140, Math.min(420, Math.floor(Math.min(mediaStage.clientWidth * 0.6, mediaStage.clientHeight * 0.58))));
+        QRCode.toCanvas(canvas, String(item.body || ''), { width: size, margin: 1, errorCorrectionLevel: 'M' }).catch(() => {
+            frame.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Kod QR tidak sah' }));
+        });
+    };
     const renderMedia = () => {
-        if (mediaTimer) window.clearTimeout(mediaTimer);
-        mediaTimer = null;
-        currentVideo = null;
-        if (pdfCleanup) { pdfCleanup(); pdfCleanup = null; }
+        stopMedia();
         mediaStage.replaceChildren();
+        if (!mediaEnabled) return;
         if (!mediaItems.length) {
             mediaCaption.textContent = '';
             const empty = document.createElement('p');
             empty.className = 'muted';
-            empty.textContent = 'Belum ada bahan aktif. Admin boleh tambah gambar, video atau hebahan teks.';
+            empty.textContent = 'Belum ada bahan aktif. Admin boleh tambah gambar, video, PDF, kod QR atau hebahan teks.';
             mediaStage.append(empty);
             return;
         }
@@ -244,6 +389,11 @@ if (display) {
             text.textContent = item.body;
             mediaStage.append(text);
             mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * 1000);
+            startProgress(item.duration_seconds);
+        } else if (item.type === 'qr') {
+            renderQr(item);
+            mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * 1000);
+            startProgress(item.duration_seconds);
         } else if (item.type === 'image') {
             const image = document.createElement('img');
             image.src = item.url;
@@ -251,6 +401,7 @@ if (display) {
             image.style.objectFit = item.image_fit === 'cover' ? 'cover' : 'contain';
             mediaStage.append(image);
             mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * 1000);
+            startProgress(item.duration_seconds);
         } else if (item.type === 'pdf') {
             renderPdf(item);
         } else if (item.type === 'video') {
@@ -265,8 +416,12 @@ if (display) {
             video.muted = previewMode || !audioEnabled || announcementActive || item.muted !== false;
             if (video.loop) {
                 mediaTimer = window.setTimeout(advanceMedia, item.duration_seconds * 1000);
+                startProgress(item.duration_seconds);
             } else {
                 video.addEventListener('ended', advanceMedia, { once: true });
+                video.addEventListener('loadedmetadata', () => {
+                    if (currentVideo === video && Number.isFinite(video.duration)) startProgress(video.duration);
+                }, { once: true });
             }
             video.addEventListener('error', advanceMedia, { once: true });
             mediaStage.append(video);
@@ -280,9 +435,10 @@ if (display) {
     const refreshMedia = async (signal) => {
         const payload = await fetchJson('/display/media', { signal });
         if (!Array.isArray(payload.materials)) throw new Error('Invalid media state');
+        if (payload.enabled === false) { applyMediaMode(false); return; }
         const nextItems = payload.materials || [];
         const nextFingerprint = JSON.stringify(nextItems);
-        if (nextFingerprint !== mediaFingerprint) {
+        if (nextFingerprint !== mediaFingerprint || (!mediaStage.childElementCount && mediaEnabled)) {
             mediaFingerprint = nextFingerprint;
             mediaItems = nextItems;
             mediaIndex = 0;
@@ -320,6 +476,7 @@ if (display) {
     let spotlightTimer = null;
     let recentFingerprint = '';
     const recentCalls = [];
+    const counterThemes = new Map();
 
     const renderRecentCalls = (items) => {
         if (!recentList) return;
@@ -330,24 +487,10 @@ if (display) {
             recentList.replaceChildren(empty);
             return;
         }
-        recentList.replaceChildren(...items.map((item, idx) => {
-            const row = document.createElement('div');
-            row.className = `recent-call-row${idx === 0 ? ' is-latest' : ''}`;
-            const num = document.createElement('strong');
-            num.className = 'recent-call-num';
-            num.textContent = item.ticket_no;
-            const meta = document.createElement('div');
-            meta.className = 'recent-call-meta';
-            const badge = document.createElement('span');
-            badge.className = 'recent-call-counter';
-            badge.textContent = `KAUNTER ${item.counter_code}`;
-            const time = document.createElement('span');
-            time.className = 'recent-call-time';
-            time.textContent = item.time || '';
-            meta.append(badge, time);
-            row.append(num, meta);
-            return row;
-        }));
+        recentList.replaceChildren(...items.map((item, idx) => createRecentCallRow(item, {
+            isLatest: idx === 0,
+            theme: counterThemes.get(String(item.counter_code)),
+        })));
     };
 
     const showSpotlight = (event) => {
@@ -371,7 +514,12 @@ if (display) {
         const existingIdx = recentCalls.findIndex((item) => `${item.ticket_no}|${item.counter_code}` === key);
         if (existingIdx !== -1) recentCalls.splice(existingIdx, 1);
         const nowTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date());
-        recentCalls.unshift({ ticket_no: event.ticket_no, counter_code: event.counter_code, time: nowTime });
+        recentCalls.unshift({
+            ticket_no: event.ticket_no,
+            counter_code: event.counter_code,
+            color_theme: counterThemes.get(String(event.counter_code)) ?? null,
+            time: nowTime,
+        });
         if (recentCalls.length > 8) recentCalls.pop();
         recentFingerprint = JSON.stringify(recentCalls);
         renderRecentCalls(recentCalls);
@@ -439,6 +587,10 @@ if (display) {
         if (!state.counters || Array.isArray(state.counters) || !Number.isSafeInteger(state.latest_call_id)) throw new Error('Invalid display state');
         const nextFingerprint = JSON.stringify(state.counters);
         if (nextFingerprint !== counterFingerprint) {
+            counterThemes.clear();
+            for (const [code, info] of Object.entries(state.counters)) {
+                counterThemes.set(String(code), info?.color_theme ?? null);
+            }
             countersNode.replaceChildren(...Object.entries(state.counters).map(([code, info]) => createCounterCard(code, info)));
             countersNode.setAttribute('data-count', String(Object.keys(state.counters).length));
             counterFingerprint = nextFingerprint;
@@ -453,6 +605,9 @@ if (display) {
                 flashText.textContent = state.settings.flash_message || '';
                 flashBar.classList.toggle('is-active', !!state.settings.flash_active && !!state.settings.flash_message);
             }
+            const wasMediaEnabled = mediaEnabled;
+            applyMediaMode(!!state.settings.media_panel_enabled);
+            if (mediaEnabled && !wasMediaEnabled) nextMediaRefresh = 0;
         }
         if (Array.isArray(state.recent_calls)) {
             const nextRecent = JSON.stringify(state.recent_calls);
@@ -475,7 +630,7 @@ if (display) {
             lastCallId = Math.max(consumed.cursor, Number.isSafeInteger(calls.cursor) ? calls.cursor : 0);
             for (const event of consumed.events) sayCall(event);
         }
-        if (mediaStage && Date.now() >= nextMediaRefresh) { await refreshMedia(signal); nextMediaRefresh = Date.now() + 5000; }
+        if (mediaStage && mediaEnabled && Date.now() >= nextMediaRefresh) { await refreshMedia(signal); nextMediaRefresh = Date.now() + 5000; }
     }, { onState: (status) => {
         if (status.state === 'connected') lastSuccess = status.lastSuccess;
         if (connection) {
@@ -616,13 +771,17 @@ const initAdminAnalytics = () => {
     if (!studio) return;
 
     const apiUrl = studio.dataset.analyticsUrl;
+    const csvUrl = studio.dataset.analyticsCsvUrl;
     const reportUrl = studio.dataset.reportUrl;
     const form = studio.querySelector('[data-analytics-form]');
     const fromInput = studio.querySelector('[data-analytics-from]');
     const toInput = studio.querySelector('[data-analytics-to]');
     const counterInput = studio.querySelector('[data-analytics-counter]');
+    const monthInput = studio.querySelector('[data-analytics-month]');
     const pdfLink = studio.querySelector('[data-report-pdf-link]');
+    const csvLink = studio.querySelector('[data-report-csv-link]');
     const statusEl = studio.querySelector('[data-analytics-status]');
+    const presetButtons = Array.from(studio.querySelectorAll('[data-analytics-preset]'));
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pad2 = (n) => String(n).padStart(2, '0');
@@ -633,13 +792,60 @@ const initAdminAnalytics = () => {
         if (el) el.textContent = text;
     };
 
-    const syncPdfLink = () => {
-        if (!pdfLink || !reportUrl) return;
+    const syncExportLinks = () => {
         const params = new URLSearchParams();
         if (fromInput?.value) params.set('from', fromInput.value);
         if (toInput?.value) params.set('to', toInput.value);
         if (counterInput?.value) params.set('counter', counterInput.value);
-        pdfLink.href = `${reportUrl}?${params.toString()}`;
+        const qs = params.toString();
+        if (pdfLink && reportUrl) pdfLink.href = `${reportUrl}?${qs}`;
+        if (csvLink && csvUrl) csvLink.href = `${csvUrl}?${qs}`;
+    };
+
+    const setActivePreset = (mode) => {
+        presetButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.analyticsPreset === mode));
+    };
+
+    const renderDaily = (daily, summary) => {
+        const card = studio.querySelector('[data-an-daily-card]');
+        const wrap = studio.querySelector('[data-an-daily]');
+        const meta = studio.querySelector('[data-an-daily-meta]');
+        const peak = studio.querySelector('[data-an-daily-peak]');
+        if (!card || !wrap) return;
+        if (!Array.isArray(daily) || daily.length <= 1) {
+            card.hidden = true;
+            return;
+        }
+        card.hidden = false;
+        const opDays = summary?.operating_days ?? 0;
+        const avgDay = summary?.avg_per_day ?? 0;
+        if (meta) meta.textContent = `${opDays} hari beroperasi · Purata ${avgDay} tiket / hari`;
+        if (peak) {
+            peak.textContent = summary?.peak_day_label && summary?.peak_day_count > 0
+                ? `Hari Puncak: ${summary.peak_day_label} (${summary.peak_day_count})`
+                : 'Hari Puncak: —';
+        }
+        const maxVal = Math.max(1, ...daily.map((d) => d.total || 0));
+        const n = daily.length;
+        const svgW = Math.max(540, n * 24 + 36);
+        const barW = Math.max(10, Math.min(34, Math.floor((svgW - 44) / n) - 6));
+        const gap = Math.max(4, Math.floor((svgW - 44 - barW * n) / Math.max(1, n - 1)));
+        const bars = daily.map((d, idx) => {
+            const x = 22 + idx * (barW + gap);
+            const h = d.total > 0 ? Math.max(4, Math.round((d.total / maxVal) * 102)) : 0;
+            const y = 132 - h;
+            const isPeak = d.total > 0 && d.total === summary?.peak_day_count;
+            const fill = isPeak ? '#d97706' : '#0d5d91';
+            const label = n <= 10 ? d.label : (n <= 31 ? d.short : (idx % 2 === 0 ? d.label : ''));
+            return `<g><title>${esc(d.date)}: ${d.total} tiket (${d.completed} selesai)</title>`
+                + (h > 0
+                    ? `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${fill}" />`
+                        + (n <= 16 || isPeak || d.total >= maxVal * 0.7 ? `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${fill}">${d.total}</text>` : '')
+                    : `<rect x="${x}" y="130" width="${barW}" height="2" fill="#e2e8f0" />`)
+                + (label ? `<text x="${x + barW / 2}" y="148" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">${esc(label)}</text>` : '')
+                + '</g>';
+        }).join('');
+        wrap.innerHTML = `<svg viewBox="0 0 ${svgW} 162" class="bar-svg" role="img" aria-label="Carta trend giliran harian"><line x1="16" y1="132" x2="${svgW - 16}" y2="132" stroke="#cbd5e1" stroke-width="1" />${bars}</svg>`;
     };
 
     const renderDonut = (statuses, total) => {
@@ -710,7 +916,7 @@ const initAdminAnalytics = () => {
                     <title>${esc(item.label)}: ${item.count} tiket</title>
                 </rect>
                 ${item.count > 0 ? `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${item.count}</text>` : ''}
-                <text x="${(x + barW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${esc(item.label.slice(0, 2))}</text>
+                <text x="${(x + barW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${esc(item.short || item.label)}</text>
             </g>`;
         }).join('');
 
@@ -727,46 +933,131 @@ const initAdminAnalytics = () => {
             el.innerHTML = '<p class="muted field-help">Tiada data kaunter dalam julat tarikh dipilih.</p>';
             return;
         }
-        const maxTotal = Math.max(1, ...counters.map((c) => c.total));
+        const selectedCode = counterInput?.value || '';
         el.innerHTML = counters.map((c) => {
-            const width = Math.round((c.total / maxTotal) * 100);
-            const waitText = c.avg_wait !== null ? `${c.avg_wait} min` : '—';
-            return `<div class="progress-item">
-                <div class="progress-meta">
-                    <span><strong>Kaunter ${esc(c.code)}</strong> · ${esc(c.name)}</span>
-                    <span class="tabular-num"><strong>${c.total}</strong> tiket · ${c.completion_rate}% selesai · tunggu ${waitText}</span>
+            const total = Number(c.total || 0);
+            const completed = Number(c.completed || 0);
+            const inProgress = Number(c.waiting || 0) + Number(c.active || 0);
+            const skipped = Number(c.skipped || 0);
+            const cancelled = Number(c.cancelled || 0);
+            const pctOf = (n) => (total > 0 ? ((n / total) * 100).toFixed(1) : '0.0');
+
+            const segs = total > 0
+                ? [
+                    { n: completed, color: '#16a34a', label: 'Selesai' },
+                    { n: inProgress, color: '#0284c7', label: 'Menunggu/Dipanggil' },
+                    { n: skipped, color: '#94a3b8', label: 'Dilangkau' },
+                    { n: cancelled, color: '#ef4444', label: 'Dibatalkan' },
+                ].filter((s) => s.n > 0).map((s) => {
+                    const pct = pctOf(s.n);
+                    return `<span class="an-stacked-seg" style="width:${pct}%;background:${s.color}" title="${s.label}: ${s.n} (${pct}%)"></span>`;
+                }).join('')
+                : '<span class="an-stacked-empty" title="Tiada tiket"></span>';
+
+            const rate = Number(c.completion_rate || 0);
+            const rateTone = total === 0 ? '' : (rate >= 80 ? 'is-good' : (rate >= 60 ? 'is-warn' : 'is-bad'));
+            const waitVal = c.avg_wait !== null && c.avg_wait !== undefined ? Number(c.avg_wait) : null;
+            const waitTone = waitVal === null ? '' : (waitVal >= 20 ? 'is-bad' : (waitVal >= 10 ? 'is-warn' : 'is-good'));
+            const waitText = waitVal !== null ? `${waitVal} min` : '—';
+            const serviceText = c.avg_service !== null && c.avg_service !== undefined ? `${c.avg_service} min` : '—';
+            const accent = esc(c.color || '#0f4c81');
+            const isSelected = selectedCode === String(c.code);
+
+            return `<button type="button" class="an-counter-card${isSelected ? ' is-selected' : ''}" data-an-counter-pick="${esc(c.code)}" style="--card-accent:${accent}" aria-pressed="${isSelected ? 'true' : 'false'}">
+                <div class="an-counter-head">
+                    <div class="an-counter-id">
+                        <span class="an-counter-pill" style="background:${accent}">Kaunter ${esc(c.code)}</span>
+                        <span class="an-counter-name">${esc(c.name)}</span>
+                        ${isSelected ? '<span class="an-filter-tag">Ditapis · Klik batal</span>' : ''}
+                    </div>
+                    <div class="an-counter-total tabular-num">
+                        <strong>${total}</strong>
+                        <span>tiket</span>
+                    </div>
                 </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:${width}%;background:${esc(c.color || '#0f4c81')}"></div>
+                <div class="an-stacked-bar" role="img" aria-label="Pecahan status Kaunter ${esc(c.code)}: ${completed} selesai, ${inProgress} aktif, ${skipped} dilangkau, ${cancelled} dibatalkan">
+                    ${segs}
                 </div>
-            </div>`;
+                <div class="an-metric-pills tabular-num">
+                    <span class="an-metric-pill ${rateTone}">Selesai <strong>${rate}%</strong> <small>(${completed}/${total})</small></span>
+                    <span class="an-metric-pill ${waitTone}">Tunggu <strong>${waitText}</strong></span>
+                    <span class="an-metric-pill">Servis <strong>${serviceText}</strong></span>
+                </div>
+            </button>`;
         }).join('');
+
+        el.querySelectorAll('[data-an-counter-pick]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!counterInput) return;
+                const code = btn.dataset.anCounterPick || '';
+                counterInput.value = counterInput.value === code ? '' : code;
+                loadAnalytics();
+            });
+        });
     };
 
     const renderServices = (services) => {
         const el = studio.querySelector('[data-an-services]');
+        const countBadge = studio.querySelector('[data-an-services-count]');
+        if (countBadge) countBadge.textContent = services.length ? `${services.length} urusan` : '0 urusan';
         if (!el) return;
         if (!services.length) {
             el.innerHTML = '<p class="muted field-help">Tiada rekod urusan dalam julat tarikh dipilih.</p>';
             return;
         }
         const palette = ['#0f4c81', '#0d9488', '#4f46e5', '#d97706', '#e11d48', '#0284c7'];
-        el.innerHTML = services.map((s, idx) => {
+
+        const compBar = `<div class="an-comp-bar" role="img" aria-label="Komposisi peratusan mengikut urusan">
+            ${services.map((s, idx) => {
+                const color = palette[idx % palette.length];
+                const share = Number(s.share || 0);
+                const label = share >= 16 ? `<span>${share}%</span>` : '';
+                return `<div class="an-comp-seg" data-service-idx="${idx}" style="width:${Math.max(2, share)}%;background:${color}" title="${esc(s.service)}: ${s.total} tiket (${share}%)">${label}</div>`;
+            }).join('')}
+        </div>`;
+
+        const rows = services.map((s, idx) => {
             const color = palette[idx % palette.length];
-            return `<div class="progress-item">
-                <div class="progress-meta">
-                    <span><strong>${esc(s.service)}</strong></span>
-                    <span class="tabular-num"><strong>${s.total}</strong> tiket (${s.share}%) · ${s.completed} selesai</span>
+            const total = Number(s.total || 0);
+            const completed = Number(s.completed || 0);
+            const compRate = total > 0 ? Number(((completed / total) * 100).toFixed(1)) : 0;
+            return `<div class="an-service-item" data-service-idx="${idx}">
+                <div class="an-service-top">
+                    <div class="an-service-name">
+                        <span class="an-rank-badge">#${idx + 1}</span>
+                        <span class="an-service-dot" style="background:${color}"></span>
+                        <strong>${esc(s.service)}</strong>
+                    </div>
+                    <div class="an-service-share tabular-num">
+                        <strong>${s.share}%</strong>
+                        <span class="muted">${total} tiket</span>
+                    </div>
                 </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:${Math.max(2, Math.round(s.share))}%;background:${color}"></div>
+                <div class="an-service-sub">
+                    <div class="an-mini-track" title="Kadar selesai: ${compRate}% (${completed}/${total})">
+                        <div class="an-mini-fill" style="width:${compRate}%;background:${color}"></div>
+                    </div>
+                    <span class="an-service-done tabular-num">${completed}/${total} selesai (${compRate}%)</span>
                 </div>
             </div>`;
         }).join('');
+
+        el.innerHTML = `${compBar}<div class="an-service-list">${rows}</div>`;
+
+        const setHighlight = (idx) => {
+            el.classList.toggle('has-hover', idx !== null);
+            el.querySelectorAll('[data-service-idx]').forEach((node) => {
+                node.classList.toggle('is-highlighted', idx !== null && node.dataset.serviceIdx === String(idx));
+            });
+        };
+        el.querySelectorAll('[data-service-idx]').forEach((node) => {
+            node.addEventListener('mouseenter', () => setHighlight(node.dataset.serviceIdx));
+            node.addEventListener('mouseleave', () => setHighlight(null));
+        });
     };
 
     const loadAnalytics = async () => {
-        syncPdfLink();
+        syncExportLinks();
         if (!apiUrl) return;
         if (statusEl) statusEl.textContent = 'Memuatkan analisis...';
         try {
@@ -792,8 +1083,33 @@ const initAdminAnalytics = () => {
 
             renderDonut(data.statuses || [], s.total ?? 0);
             renderHourly(data.hourly || [], s.peak_hour, s.peak_count ?? 0);
+            renderDaily(data.daily || [], s);
             renderCounters(data.counters || []);
             renderServices(data.services || []);
+            const fb = data.feedback || {};
+            const fbMeta = studio.querySelector('[data-an-feedback-meta]');
+            const fbBadge = studio.querySelector('[data-an-feedback-badge]');
+            const fbDist = studio.querySelector('[data-an-feedback-dist]');
+            const fbRecent = studio.querySelector('[data-an-feedback-recent]');
+            if (fbMeta && fbBadge && fbDist && fbRecent) {
+                const cnt = fb.count ?? 0;
+                if (!cnt) {
+                    fbMeta.textContent = 'Belum ada penilaian pelanggan dalam tempoh ini.';
+                    fbBadge.textContent = '— / 5.0';
+                    fbDist.innerHTML = '<p class="muted field-help">Penilaian akan dipaparkan di sini sebaik pengunjung menghantar rating 1–5 emoji melalui QR tiket atau QR meja kaunter.</p>';
+                    fbRecent.innerHTML = '';
+                } else {
+                    fbMeta.textContent = `${cnt} maklum balas · ${fb.csat_rate ?? 0}% puas hati (skor 4–5)`;
+                    fbBadge.textContent = `${Number(fb.avg_rating || 0).toFixed(2)} / 5.0`;
+                    fbDist.innerHTML = (fb.distribution || []).slice().reverse().map((d) =>
+                        `<div class="feedback-dist-row"><span class="feedback-dist-lbl">${esc(d.emoji)} ${d.score}</span><div class="feedback-dist-track"><span style="width:${Math.max(0, Math.min(100, d.share || 0))}%"></span></div><strong class="tabular-num">${d.count}</strong></div>`
+                    ).join('');
+                    const notes = (fb.recent || []).filter((r) => r.comment);
+                    fbRecent.innerHTML = notes.length
+                        ? `<div class="eyebrow-xs muted">Ulasan Terkini</div>${notes.map((r) => `<div class="feedback-note-item"><span>${esc(r.emoji)} <strong>Kaunter ${esc(r.counter_code)}</strong> · ${esc(r.date)}</span><p>${esc(r.comment)}</p></div>`).join('')}`
+                        : '<p class="muted field-help">Tiada ulasan bertulis dalam tempoh ini.</p>';
+                }
+            }
             if (statusEl) statusEl.textContent = `Dikemas kini · ${s.total ?? 0} rekod dianalisis`;
         } catch (err) {
             if (statusEl) statusEl.textContent = 'Gagal memuatkan analisis. Sila cuba lagi.';
@@ -802,28 +1118,59 @@ const initAdminAnalytics = () => {
 
     form?.addEventListener('submit', (e) => {
         e.preventDefault();
+        setActivePreset('');
         loadAnalytics();
     });
     counterInput?.addEventListener('change', loadAnalytics);
 
-    studio.querySelectorAll('[data-analytics-preset]').forEach((btn) => {
+    monthInput?.addEventListener('change', () => {
+        if (!monthInput.value) return;
+        const [y, m] = monthInput.value.split('-').map(Number);
+        if (!y || !m) return;
+        const first = new Date(y, m - 1, 1);
+        const last = new Date(y, m, 0);
+        if (fromInput) fromInput.value = toIsoDate(first);
+        if (toInput) toInput.value = toIsoDate(last);
+        setActivePreset('');
+        loadAnalytics();
+    });
+
+    presetButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
             const now = new Date();
             const todayStr = toIsoDate(now);
             const mode = btn.dataset.analyticsPreset;
+            const dayOfWeek = (now.getDay() + 6) % 7; // Mon=0 .. Sun=6
             if (mode === 'today') {
                 if (fromInput) fromInput.value = todayStr;
                 if (toInput) toInput.value = todayStr;
-            } else if (mode === '7d') {
-                const start = new Date(now);
-                start.setDate(now.getDate() - 6);
-                if (fromInput) fromInput.value = toIsoDate(start);
-                if (toInput) toInput.value = todayStr;
+            } else if (mode === 'this_week') {
+                const mon = new Date(now);
+                mon.setDate(now.getDate() - dayOfWeek);
+                const sun = new Date(mon);
+                sun.setDate(mon.getDate() + 6);
+                if (fromInput) fromInput.value = toIsoDate(mon);
+                if (toInput) toInput.value = toIsoDate(sun);
+            } else if (mode === 'last_week') {
+                const mon = new Date(now);
+                mon.setDate(now.getDate() - dayOfWeek - 7);
+                const sun = new Date(mon);
+                sun.setDate(mon.getDate() + 6);
+                if (fromInput) fromInput.value = toIsoDate(mon);
+                if (toInput) toInput.value = toIsoDate(sun);
             } else if (mode === 'month') {
                 const start = new Date(now.getFullYear(), now.getMonth(), 1);
                 if (fromInput) fromInput.value = toIsoDate(start);
                 if (toInput) toInput.value = todayStr;
+                if (monthInput) monthInput.value = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+            } else if (mode === 'last_month') {
+                const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                const end = new Date(now.getFullYear(), now.getMonth(), 0);
+                if (fromInput) fromInput.value = toIsoDate(start);
+                if (toInput) toInput.value = toIsoDate(end);
+                if (monthInput) monthInput.value = `${start.getFullYear()}-${pad2(start.getMonth() + 1)}`;
             }
+            setActivePreset(mode);
             loadAnalytics();
         });
     });

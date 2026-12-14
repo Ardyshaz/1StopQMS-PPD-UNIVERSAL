@@ -45,3 +45,6 @@ jobs:
 
       - name: Run PHPUnit test suite
         run: php artisan test
+
+      - name: Run JavaScript unit tests
+        run: node --test tests/js/*.test.mjs

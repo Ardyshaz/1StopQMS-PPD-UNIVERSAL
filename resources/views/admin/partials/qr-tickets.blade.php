@@ -72,4 +72,36 @@
             @endif
         </div>
     </section>
+
+    {{-- QR Penilaian Kepuasan Pelanggan (Meja Kaunter & TV) --}}
+    <section class="card stack section-spacer">
+        <div class="row row-between">
+            <div>
+                <div class="eyebrow text-info">Maklum Balas Pelanggan (Skala 1 – 5 Emoji)</div>
+                <h2 class="section-heading">QR Penilaian Kepuasan — Meja Kaunter</h2>
+                <p class="muted section-sub">Cetak standee QR untuk diletakkan di atas meja kaunter (bagi pengunjung yang terus meletak/membuang tiket kertas) atau salin pautan untuk dipaparkan di skrin TV.</p>
+            </div>
+            <a class="button secondary btn-sm" href="{{ route('admin.feedback.poster') }}" target="_blank">🖨️ Standee QR Umum</a>
+        </div>
+
+        <div class="feedback-qr-grid">
+            @foreach($counters as $c)
+                @php $fbUrl = $feedbackQrLinks[$c->code] ?? route('feedback.show', $c->code); @endphp
+                <div class="feedback-qr-tile" style="border-top:3px solid {{ $c->themeColor() }}">
+                    <div class="row row-between" style="width:100%">
+                        <span class="badge badge-dark">KAUNTER {{ $c->code }}</span>
+                        <span class="muted field-help">{{ $c->name }}</span>
+                    </div>
+                    <div class="feedback-qr-canvas-wrap">
+                        <canvas data-qr-url="{{ $fbUrl }}" data-qr-size="168" aria-label="QR penilaian Kaunter {{ $c->code }}"></canvas>
+                    </div>
+                    <a class="qr-url-link field-help" href="{{ $fbUrl }}" target="_blank">{{ $fbUrl }}</a>
+                    <div class="row row-tight" style="width:100%;justify-content:center">
+                        <button type="button" class="button secondary btn-xs" data-copy-link="{{ $fbUrl }}">Salin Pautan</button>
+                        <a class="button btn-xs" href="{{ route('admin.feedback.poster', $c->code) }}" target="_blank">🖨️ Cetak Standee</a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </section>
 </div>

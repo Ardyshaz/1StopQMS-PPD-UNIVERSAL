@@ -105,6 +105,7 @@ class QueueWorkflowTest extends TestCase
     public function test_admin_can_manage_public_display_materials_and_display_only_serves_active_media(): void
     {
         Storage::fake('local');
+        SystemSetting::set('media_panel_enabled', '1');
         $this->actingAs($this->admin)->post('/admin/display-materials', [
             'type' => 'image',
             'title' => 'Hebahan waktu operasi',
@@ -136,6 +137,7 @@ class QueueWorkflowTest extends TestCase
     public function test_admin_can_edit_material_with_media_options(): void
     {
         Storage::fake('local');
+        SystemSetting::set('media_panel_enabled', '1');
         $this->actingAs($this->admin)->post('/admin/display-materials', [
             'type' => 'video',
             'title' => 'Teaser',
@@ -230,21 +232,21 @@ class QueueWorkflowTest extends TestCase
         ])->assertForbidden();
 
         $this->actingAs($this->admin)->post('/admin/display-settings', [
-            'ticker_text' => 'Makluman baharu PPD Kinta Utara.',
+            'ticker_text' => 'Makluman baharu PPD Contoh.',
             'chime_sound' => 'single',
             'voice_enabled' => '0',
             'voice_engine' => 'ai',
             'voice_id' => 'pNInz6obpgDQGcFmaJgB',
         ])->assertRedirect();
 
-        $this->assertSame('Makluman baharu PPD Kinta Utara.', SystemSetting::get('ticker_text'));
+        $this->assertSame('Makluman baharu PPD Contoh.', SystemSetting::get('ticker_text'));
         $this->assertSame('single', SystemSetting::get('chime_sound'));
         $this->assertSame('0', SystemSetting::get('voice_enabled'));
         $this->assertSame('ai', SystemSetting::get('voice_engine'));
         $this->assertSame('pNInz6obpgDQGcFmaJgB', SystemSetting::get('voice_id'));
 
         $this->getJson('/display/state')->assertOk()
-            ->assertJsonPath('settings.ticker_text', 'Makluman baharu PPD Kinta Utara.')
+            ->assertJsonPath('settings.ticker_text', 'Makluman baharu PPD Contoh.')
             ->assertJsonPath('settings.chime_sound', 'single')
             ->assertJsonPath('settings.voice_enabled', false)
             ->assertJsonPath('settings.voice_engine', 'ai')
@@ -262,7 +264,7 @@ class QueueWorkflowTest extends TestCase
             ->assertJsonPath('settings.flash_message', 'PERHATIAN: Kaunter rehat tengah hari.')
             ->assertJsonPath('settings.flash_active', true);
 
-        $this->get('/display')->assertOk()->assertSee('PERHATIAN: Kaunter rehat tengah hari.')->assertSee('Makluman baharu PPD Kinta Utara.');
+        $this->get('/display')->assertOk()->assertSee('PERHATIAN: Kaunter rehat tengah hari.')->assertSee('Makluman baharu PPD Contoh.');
     }
 
     public function test_ai_voice_text_endpoint_is_admin_only_and_requires_params(): void

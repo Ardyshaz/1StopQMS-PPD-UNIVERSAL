@@ -1,8 +1,8 @@
 {{-- TAB 1: PANEL KAWALAN TV --}}
 <div class="admin-tab-pane {{ $activeSection === 'tv-control' ? 'is-active' : '' }}" data-admin-tab-pane="tv-control" id="admin-panel-tv-control" role="tabpanel" aria-labelledby="admin-tab-tv-control">
-    <div class="grid2">
+    <div class="grid2 grid-align-start">
         {{-- Live TV Preview & Fast Actions --}}
-        <div class="card stack">
+        <div class="card stack tv-preview-card">
             <div class="row row-between">
                 <div>
                     <h2 class="section-heading">Pratonton langsung paparan TV</h2>

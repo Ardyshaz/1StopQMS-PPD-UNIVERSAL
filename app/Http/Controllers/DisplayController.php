@@ -37,6 +37,7 @@ class DisplayController extends Controller
             'voice_enabled_ai' => $get('voice_enabled_ai', '0') === '1',
             'custom_audio_url' => $get('custom_audio_path') ? route('display.custom-audio') : null,
             'custom_audio_name' => $get('custom_audio_name'),
+            'media_panel_enabled' => $get('media_panel_enabled', '0') === '1',
         ];
     }
 
@@ -81,6 +82,7 @@ class DisplayController extends Controller
             ->map(fn (QueueEvent $event): array => [
                 'ticket_no' => $event->ticket->ticket_no,
                 'counter_code' => $event->ticket->counter_code,
+                'color_theme' => $counters->get($event->ticket->counter_code)['color_theme'] ?? 'blue',
                 'time' => $event->created_at->format('g:i A'),
             ])
             ->values();
@@ -116,9 +118,12 @@ class DisplayController extends Controller
 
     public function media(): JsonResponse
     {
-        $materials = DisplayMaterial::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+        $enabled = SystemSetting::get('media_panel_enabled', '0') === '1';
+        $materials = $enabled
+            ? DisplayMaterial::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            : collect();
 
-        return response()->json(['materials' => $materials->map(fn (DisplayMaterial $material): array => [
+        return response()->json(['enabled' => $enabled, 'materials' => $materials->map(fn (DisplayMaterial $material): array => [
             'id' => $material->id,
             'type' => $material->type,
             'category' => $material->category,
@@ -129,7 +134,7 @@ class DisplayController extends Controller
             'muted' => $material->muted,
             'image_fit' => $material->image_fit,
             'url' => in_array($material->type, ['image', 'video', 'pdf'], true) ? route('display.media.file', $material) : null,
-        ])]);
+        ])->values()]);
     }
 
     public function mediaFile(DisplayMaterial $material): BinaryFileResponse

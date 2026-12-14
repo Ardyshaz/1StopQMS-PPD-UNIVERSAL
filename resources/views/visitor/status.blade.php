@@ -60,6 +60,45 @@
         <button type="button" class="button secondary btn-sm" data-copy-link="{{ route('queue.status', $token) }}">Salin Pautan</button>
     </div>
 
+    {{-- 1-5 Emoji Customer Satisfaction Rating (unlocked once CALLED / SERVING / COMPLETED) --}}
+    @php
+        $canRate = in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true);
+        $ratedScore = $feedback?->rating ?? session('feedback_submitted');
+    @endphp
+    <section class="feedback-card stack-sm" data-feedback-card @unless($canRate || $ratedScore) hidden @endunless>
+        @if($ratedScore)
+            <div class="feedback-done">
+                <div class="feedback-done-emoji" aria-hidden="true">{{ $scale[(int) $ratedScore]['emoji'] ?? '😍' }}</div>
+                <strong>Terima kasih atas penilaian anda!</strong>
+                <p class="muted field-help">Maklum balas anda ({{ $ratedScore }}/5 · {{ $scale[(int) $ratedScore]['label'] ?? '' }}) telah direkodkan untuk Kaunter {{ $ticket->counter_code }}.</p>
+            </div>
+        @else
+            <div class="feedback-head">
+                <div class="eyebrow text-info">Penilaian Perkhidmatan</div>
+                <strong>Bagaimanakah layanan di Kaunter {{ $ticket->counter_code }}?</strong>
+                <p class="muted field-help">Sentuh satu emoji di bawah (skala 1 – 5).</p>
+            </div>
+            <form class="stack-sm" method="post" action="{{ route('queue.feedback', $token) }}" data-emoji-rating-form>
+                @csrf
+                <div class="emoji-scale" role="radiogroup" aria-label="Skala penilaian 1 hingga 5">
+                    @foreach($scale as $score => $item)
+                        <label class="emoji-option">
+                            <input type="radio" name="rating" value="{{ $score }}" required>
+                            <span class="emoji-face" aria-hidden="true">{{ $item['emoji'] }}</span>
+                            <span class="emoji-score">{{ $score }}</span>
+                            <span class="emoji-label">{{ $item['label'] }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <div>
+                    <label for="ticket_feedback_comment" class="muted field-help">Ulasan ringkas (pilihan)</label>
+                    <input id="ticket_feedback_comment" name="comment" maxlength="300" placeholder="cth: Layanan pantas dan mesra">
+                </div>
+                <button type="submit" class="button wide">Hantar Penilaian</button>
+            </form>
+        @endif
+    </section>
+
     <p data-status-connection class="ticket-connection muted" role="status">Status dikemas kini secara automatik setiap 5 saat.</p>
 </div>
 @endsection

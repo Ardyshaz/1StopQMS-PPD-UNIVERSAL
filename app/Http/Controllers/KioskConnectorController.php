@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Counter;
 use App\Models\QueueTicket;
 use App\Services\QueueService;
+use App\Services\VisitorUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,16 +53,24 @@ class KioskConnectorController extends Controller
 
             return response()->json(['message' => $reason], 422);
         }
+        $visitorToken = hash_hmac('sha256', 'surface-kiosk:'.$data['request_id'], (string) config('app.key'));
         $ticket = $queues->createTicket(
             $counter->code,
             $counter->service_type,
-            'surface-kiosk:'.$data['request_id'],
+            $visitorToken,
             null,
             null,
             ['source' => 'surface_usb_kiosk', 'request_id' => $data['request_id']]
         );
 
-        return response()->json(['ticket' => $this->ticketPayload($ticket)]);
+        $statusUrl = route('queue.status', $visitorToken);
+        try {
+            $statusUrl = app(VisitorUrl::class)->status($visitorToken);
+        } catch (\InvalidArgumentException) {
+            // Fallback to current app route URL when VISITOR_BASE_URL is not configured.
+        }
+
+        return response()->json(['ticket' => $this->ticketPayload($ticket, $statusUrl)]);
     }
 
     public function show(QueueTicket $ticket): JsonResponse
@@ -92,7 +101,7 @@ class KioskConnectorController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function ticketPayload(QueueTicket $ticket): array
+    private function ticketPayload(QueueTicket $ticket, ?string $statusUrl = null): array
     {
         $counter = $ticket->counter()->firstOrFail();
 
@@ -104,6 +113,7 @@ class KioskConnectorController extends Controller
             'service_type' => $ticket->service_type,
             'issued_at' => $ticket->created_at?->toIso8601String(),
             'print_status' => $ticket->print_status,
+            'status_url' => $statusUrl,
         ];
     }
 }

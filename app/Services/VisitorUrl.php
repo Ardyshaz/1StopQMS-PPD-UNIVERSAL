@@ -38,4 +38,16 @@ class VisitorUrl
     {
         return $this->base().'/checkin/'.rawurlencode($token);
     }
+
+    public function status(string $token): string
+    {
+        return $this->base().'/queue/'.rawurlencode($token);
+    }
+
+    public function feedback(?string $counter = null): string
+    {
+        return $counter !== null && $counter !== ''
+            ? $this->base().'/nilai/'.rawurlencode($counter)
+            : $this->base().'/nilai';
+    }
 }

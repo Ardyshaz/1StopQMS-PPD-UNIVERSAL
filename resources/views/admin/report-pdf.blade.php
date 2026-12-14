@@ -16,14 +16,19 @@
     $s = $analytics['summary'];
     $statuses = $analytics['statuses'];
     $hourly = $analytics['hourly'];
+    $daily = $analytics['daily'] ?? [];
     $byCounter = $analytics['counters'];
     $byService = $analytics['services'];
+    $fb = $analytics['feedback'] ?? ['count' => 0, 'avg_rating' => null, 'csat_rate' => null, 'distribution' => []];
+    $reportTitle = $f['period_title'] ?? 'LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL (1STOP QMS)';
     $periodText = $f['from'] === $f['to']
         ? \Illuminate\Support\Carbon::parse($f['from'])->locale('ms')->translatedFormat('j F Y')
         : \Illuminate\Support\Carbon::parse($f['from'])->locale('ms')->translatedFormat('j F Y') . ' – ' . \Illuminate\Support\Carbon::parse($f['to'])->locale('ms')->translatedFormat('j F Y');
     $circumference = 2 * pi() * 54;
     $offset = 0;
     $maxHour = max(1, collect($hourly)->max('count') ?? 1);
+    $maxDay = max(1, collect($daily)->max('total') ?? 1);
+    $hasDaily = count($daily) > 1;
 @endphp
 
 <div class="report-toolbar">
@@ -34,13 +39,13 @@
 </div>
 
 <article class="report-sheet">
-    {{-- Official PPD Kinta Utara Letterhead --}}
+    {{-- Official Organization Letterhead --}}
     <header class="report-header">
         <img src="{{ asset('images/ppdku-crest-cropped.png') }}" alt="Jata Malaysia" class="report-crest">
         <div class="report-header-copy">
             <div class="report-ministry">{{ mb_strtoupper(config('qms.org_ministry')) }}</div>
             <h1 class="report-org">{{ mb_strtoupper(config('qms.org_name')) }}</h1>
-            <p class="report-doc-title">LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL (1STOP QMS)</p>
+            <p class="report-doc-title">{{ $reportTitle }}</p>
         </div>
         <div class="report-meta-box">
             <div><span>Tempoh</span><strong>{{ $periodText }}</strong></div>
@@ -54,7 +59,7 @@
         <div class="report-kpi">
             <span class="report-kpi-label">Jumlah Tiket</span>
             <strong class="report-kpi-val tabular-num">{{ $s['total'] }}</strong>
-            <small>Keseluruhan tempoh</small>
+            <small>@if($hasDaily){{ $s['operating_days'] ?? 0 }} hari · Purata {{ $s['avg_per_day'] ?? 0 }}/hari@else Keseluruhan tempoh @endif</small>
         </div>
         <div class="report-kpi is-green">
             <span class="report-kpi-label">Selesai Berkhidmat</span>
@@ -112,7 +117,7 @@
         </div>
 
         <div class="report-card">
-            <h2>2. Beban Giliran Mengikut Jam (08:00 – 17:00)</h2>
+            <h2>2. Beban Giliran Mengikut Jam (8:00 AM – 5:00 PM)</h2>
             <svg viewBox="0 0 420 175" class="report-bar-svg" aria-label="Graf beban giliran mengikut jam">
                 <line x1="26" y1="142" x2="408" y2="142" stroke="#cbd5e1" stroke-width="1" />
                 @foreach($hourly as $idx => $bar)
@@ -131,11 +136,53 @@
                     @else
                         <rect x="{{ $x }}" y="140" width="{{ $barW }}" height="2" fill="#e2e8f0" />
                     @endif
-                    <text x="{{ $x + ($barW / 2) }}" y="158" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">{{ sprintf('%02d', $bar['hour']) }}</text>
+                    <text x="{{ $x + ($barW / 2) }}" y="158" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">{{ $bar['short'] ?? $bar['label'] }}</text>
                 @endforeach
             </svg>
         </div>
     </section>
+
+    {{-- Multi-Day Daily Trend (Weekly / Monthly / Date Range) --}}
+    @if($hasDaily)
+        @php
+            $dCount = count($daily);
+            $dSvgW = 680;
+            $dBarW = max(10, min(36, (int) floor(($dSvgW - 44) / $dCount) - 5));
+            $dGap = max(4, (int) floor(($dSvgW - 44 - $dBarW * $dCount) / max(1, $dCount - 1)));
+        @endphp
+        <section class="report-card">
+            <div class="row row-between" style="margin-bottom:6px">
+                <h2 style="margin:0">Trend Giliran Harian ({{ $s['operating_days'] ?? 0 }} Hari Beroperasi · Purata {{ $s['avg_per_day'] ?? 0 }} Tiket/Hari)</h2>
+                @if(!empty($s['peak_day_label']) && ($s['peak_day_count'] ?? 0) > 0)
+                    <span class="badge badge-warning">Hari Puncak: {{ $s['peak_day_label'] }} ({{ $s['peak_day_count'] }})</span>
+                @endif
+            </div>
+            <svg viewBox="0 0 {{ $dSvgW }} 138" class="report-bar-svg report-daily-svg" aria-label="Graf trend giliran harian">
+                <line x1="20" y1="110" x2="{{ $dSvgW - 20 }}" y2="110" stroke="#cbd5e1" stroke-width="1" />
+                @foreach($daily as $idx => $day)
+                    @php
+                        $dx = 22 + $idx * ($dBarW + $dGap);
+                        $dh = $day['total'] > 0 ? max(4, (int) round(($day['total'] / $maxDay) * 86)) : 0;
+                        $dy = 110 - $dh;
+                        $isDayPeak = $day['total'] > 0 && $day['total'] === ($s['peak_day_count'] ?? 0);
+                        $dFill = $isDayPeak ? '#d97706' : '#0d5d91';
+                        $dLbl = $dCount <= 10 ? $day['label'] : ($dCount <= 31 ? $day['short'] : ($idx % 2 === 0 ? $day['label'] : ''));
+                    @endphp
+                    @if($dh > 0)
+                        <rect x="{{ $dx }}" y="{{ $dy }}" width="{{ $dBarW }}" height="{{ $dh }}" rx="3" fill="{{ $dFill }}" />
+                        @if($dCount <= 16 || $isDayPeak || $day['total'] >= $maxDay * 0.7)
+                            <text x="{{ $dx + ($dBarW / 2) }}" y="{{ $dy - 4 }}" text-anchor="middle" font-size="9" font-weight="800" fill="{{ $dFill }}">{{ $day['total'] }}</text>
+                        @endif
+                    @else
+                        <rect x="{{ $dx }}" y="108" width="{{ $dBarW }}" height="2" fill="#e2e8f0" />
+                    @endif
+                    @if($dLbl !== '')
+                        <text x="{{ $dx + ($dBarW / 2) }}" y="126" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">{{ $dLbl }}</text>
+                    @endif
+                @endforeach
+            </svg>
+        </section>
+    @endif
 
     {{-- Counter Performance Table --}}
     <section class="report-card">
@@ -205,11 +252,17 @@
             <ul class="report-highlights">
                 <li>Sebanyak <strong>{{ $s['total'] }} tiket</strong> telah direkodkan sepanjang tempoh <strong>{{ $periodText }}</strong>.</li>
                 <li>Kadar penyelesaian perkhidmatan mencapai <strong>{{ $s['completion_rate'] }}%</strong> ({{ $s['completed'] }} selesai, {{ $s['skipped'] }} dilangkau, {{ $s['cancelled'] }} dibatalkan).</li>
+                @if($hasDaily && !empty($s['peak_day_label']) && ($s['peak_day_count'] ?? 0) > 0)
+                    <li>Purata beban ialah <strong>{{ $s['avg_per_day'] }} tiket/hari</strong> merentas {{ $s['operating_days'] }} hari beroperasi, dengan hari tertinggi pada <strong>{{ $s['peak_day_label'] }}</strong> ({{ $s['peak_day_count'] }} tiket).</li>
+                @endif
                 @if($s['peak_hour'])
                     <li>Waktu puncak operasi direkodkan pada jam <strong>{{ $s['peak_hour'] }}</strong> dengan <strong>{{ $s['peak_count'] }} tiket</strong>.</li>
                 @endif
                 @if($s['avg_wait'] !== null)
                     <li>Purata masa menunggu pelanggan ialah <strong>{{ $s['avg_wait'] }} minit</strong>@if($s['avg_service'] !== null) dengan purata tempoh layanan <strong>{{ $s['avg_service'] }} minit</strong>@endif.</li>
+                @endif
+                @if(($fb['count'] ?? 0) > 0)
+                    <li>Penilaian kepuasan pelanggan mencapai purata <strong>{{ number_format((float) $fb['avg_rating'], 2) }} / 5.00</strong> ({{ $fb['csat_rate'] }}% berpuas hati daripada {{ $fb['count'] }} maklum balas).</li>
                 @endif
             </ul>
         </div>
@@ -230,6 +283,14 @@
             <span>{{ config('qms.org_name') }}</span>
         </div>
     </footer>
+
+    @php
+        $reportHost = request()->getHost() ?: (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost');
+    @endphp
+    <div class="report-colophon">
+        <span>Laporan ini dijana secara automatik daripada Sistem Giliran Digital 1Stop QMS (<strong>{{ $reportHost }}</strong>).</span>
+        <span>Dokumen Rasmi Janaan Sistem</span>
+    </div>
 </article>
 </body>
 </html>

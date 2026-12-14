@@ -144,9 +144,9 @@
             <p class="muted section-sub">Ubah suai nama kaunter, nama pegawai yang bertugas, perkhidmatan yang dikendalikan, serta nota status yang dipaparkan pada skrin TV dan portal kaunter.</p>
         </div>
 
-        <div class="grid2">
+        <div class="grid2 counter-config-grid">
             @foreach($counters as $counter)
-                <div class="card stack" style="border-top:3px solid {{ $counter->themeColor() }}">
+                <div class="card stack counter-config-card" style="border-top:3px solid {{ $counter->themeColor() }}">
                     <div class="row row-between">
                         <div class="row row-tight">
                             <span class="badge badge-dark">KAUNTER {{ $counter->code }}</span>
@@ -155,7 +155,7 @@
                         <a href="{{ route('kaunter.show', $counter->code) }}" target="_blank" class="button secondary btn-xs">Portal Kaunter ↗</a>
                     </div>
 
-                    <form class="stack" method="post" action="{{ route('admin.counters.update', $counter->code) }}">
+                    <form class="stack counter-config-form" method="post" action="{{ route('admin.counters.update', $counter->code) }}">
                         @csrf
                         <div class="grid2">
                             <div>
@@ -251,8 +251,8 @@
             <span class="badge badge-info">Akses Petugas</span>
         </div>
 
-        <div class="table-wrap">
-            <table class="table">
+        <div class="table-wrap counter-dir-wrap">
+            <table class="table counter-dir-table">
                 <thead>
                     <tr>
                         <th>Kaunter</th>
@@ -265,38 +265,42 @@
                 </thead>
                 <tbody>
                     @foreach($counters as $counter)
+                        @php
+                            $counterUrl = route('kaunter.show', $counter->code);
+                            $counterUrlShort = preg_replace('#^https?://#', '', $counterUrl);
+                        @endphp
                         <tr>
-                            <td>
+                            <td data-label="Kaunter" class="dir-col-counter">
                                 <strong class="table-ticket-no">Kaunter {{ $counter->code }}</strong>
                                 <div class="muted field-help">{{ $counter->name }}</div>
                             </td>
-                            <td>
+                            <td data-label="Pegawai Bertugas" class="dir-col-staff">
                                 <strong>{{ $counter->staff_name ?: 'Belum ditetapkan' }}</strong>
                             </td>
-                            <td>
-                                <a href="{{ route('kaunter.show', $counter->code) }}" target="_blank" class="table-link">
-                                    {{ url('/kaunter/'.$counter->code) }} ↗
+                            <td data-label="URL Skrin Operasi" class="dir-col-url">
+                                <a href="{{ $counterUrl }}" target="_blank" class="table-link dir-url-link" title="{{ $counterUrl }}">
+                                    {{ $counterUrlShort }} ↗
                                 </a>
                             </td>
-                            <td>
+                            <td data-label="Akaun Staf" class="dir-col-email">
                                 @forelse($counter->users->where('role', 'counter') as $user)
-                                    <div><strong>{{ $user->email }}</strong></div>
+                                    <div class="dir-email-item"><strong>{{ $user->email }}</strong></div>
                                 @empty
                                     <span class="muted">Belum ada akaun petugas</span>
                                 @endforelse
                             </td>
-                            <td>
+                            <td data-label="Status" class="dir-col-status">
                                 @if($counter->status === 'OPEN')
-                                    <span class="status-pill status-open">Beroperasi</span>
+                                    <span class="status-pill status-open">● Beroperasi</span>
                                 @elseif($counter->status === 'PAUSED')
-                                    <span class="status-pill status-paused">Sedang Rehat</span>
+                                    <span class="status-pill status-paused">⏸ Sedang Rehat</span>
                                 @else
-                                    <span class="status-pill status-closed">Ditutup</span>
+                                    <span class="status-pill status-closed">✕ Ditutup</span>
                                 @endif
                             </td>
-                            <td class="text-right">
-                                <a href="{{ route('kaunter.show', $counter->code) }}" target="_blank" class="button btn-xs">
-                                    Buka Portal
+                            <td data-label="Tindakan" class="text-right dir-col-action">
+                                <a href="{{ $counterUrl }}" target="_blank" class="button btn-xs dir-portal-btn">
+                                    Buka Portal ↗
                                 </a>
                             </td>
                         </tr>

@@ -64,7 +64,8 @@ The current phase runs on a single Windows host PC (or within an isolated office
 
 ### A. Visitor Subsystem
 - **Check-in Engine**: Validates cryptographically random temporary tokens embedded in daily QR codes. Enforces midnight expiry; possession of the QR token permits creation and does not prove physical presence.
-- **Queue Tracker**: Provides visitors with a separate, high-entropy secret token (`/queue/<hash>`) that permits read-only status monitoring without exposing identity.
+- **Queue Tracker & Turn Alerts**: Provides visitors with a separate, high-entropy secret token (`/queue/<hash>`) — also printed as a compact native ESC/POS QR code on Kiosk thermal receipts — for read-only live status monitoring, optional sound/vibration/Notification/Wake-Lock turn alerts (`ahead <= 2` or `CALLED`), and one-time **1–5 emoji satisfaction rating** once `CALLED` / `SERVING` / `COMPLETED`.
+- **Counter Desk Satisfaction QR (`/nilai/{counter?}`)**: Standalone 1–5 emoji feedback form for visitors who discard paper tickets, protected by multi-layer anti-spam controls.
 
 ### B. Counter Operator Subsystem (`/kaunter/{counter}`)
 - **Queue Progression**: Implements strict state machine (`WAITING` ➔ `CALLED` ➔ `SERVING` ➔ `COMPLETED` / `SKIPPED`).
@@ -84,7 +85,7 @@ The current phase runs on a single Windows host PC (or within an isolated office
      - **Azure Speech** — neural `ms-MY` (Yasmin/Osman) via REST + SSML; provider credentials required; verify current billing/quotas.
      - **Google Cloud TTS** — neural `ms-MY` WaveNet/Standard voices (provider credentials/billing required); authenticates via service-account JSON key + short-lived OAuth token.
      - **ElevenLabs** — neural Malay TTS (API key). Falls back to local voice when no engine is configured.
-- **Corporate Rotating Stage**: Rotates uploaded images (contain/cover fit), muted/looping videos, PDF documents (rendered full-screen with auto page-flip via Mozilla PDF.js), and text announcements with configurable display durations and categories.
+- **Corporate Rotating Stage (Toggleable)**: Controlled globally via `system_settings.media_panel_enabled` (`POST /admin/display-media-panel`, default OFF). When enabled, `/display` switches live to a 3-column layout rotating uploaded images (contain/cover fit), muted/looping videos, PDF documents (full-screen with auto page-flip via Mozilla PDF.js), generated QR codes (`type=qr`), and text announcements with a slide progress bar.
 - **Broadcast Ticker**: Continuous ticker bar with official district announcement text.
 
 ### D. Admin Control Center (`/admin`)
@@ -93,16 +94,17 @@ The current phase runs on a single Windows host PC (or within an isolated office
 - **Custom Audio Manager**: Validates (`mp3,wav,ogg,m4a,aac`), stores audio on local storage disk, provides immediate browser audio preview, and configures TV chime playback.
 - **Counter Management Module**: Edits counter names, officer names, service categories, handled tasks, status notes, separate operating, intake and TV visibility flags, and color themes.
 - **Physical QR Generator**: Issues and rotates daily physical check-in QR codes.
-- **Performance Analytics**: Real-time counter metrics, wait time averages, service durations, and emergency ticket generation.
+- **Performance Analytics & Reporting**: Real-time counter metrics, daily/weekly/monthly presets + month picker, multi-day daily trend chart, 1–5 emoji CSAT analytics, auto-titled A4 PDF reports, and range CSV exports (`/admin/analytics/export`, `/laporan/analytics/export`).
 
 ---
 
 ## 4. Database Schema
 
 - **`counters`**: `code` (PK), `name`, `staff_name`, `service_type`, `status` (OPEN/PAUSED/CLOSED), `status_note`, `services_handled`, `is_active`, `accepting_tickets`, `tv_visible`, `color_theme`, `display_order`, `timestamps`.
-- **`system_settings`**: `key` (PK), `value`, `timestamps`. Stores `ticker_text`, `flash_message`, `flash_active`, `chime_sound`, `voice_enabled`, `custom_audio_path`, `custom_audio_name`.
+- **`system_settings`**: `key` (PK), `value`, `timestamps`. Stores `ticker_text`, `flash_message`, `flash_active`, `chime_sound`, `voice_enabled`, `custom_audio_path`, `custom_audio_name`, `media_panel_enabled`.
 - **`queue_tickets`**: `id`, `ticket_no`, `counter_code`, `service_type`, `status`, `visitor_token_hash`, `checkin_token_id`, `sequence_number`, `business_date` (original issue date), `queue_date` (operational day), `version`, `called_at`, `serving_at`, `completed_at`, `skipped_at`, `cancelled_at`, `timestamps`.
-- **`display_materials`**: `id`, `type` (image/video/pdf/announcement), `category`, `title`, `body`, `file_path`, `mime_type`, `duration_seconds`, `loop`, `muted`, `image_fit`, `is_active`, `sort_order`, `timestamps`.
+- **`display_materials`**: `id`, `type` (image/video/pdf/qr/announcement), `category`, `title`, `body`, `file_path`, `mime_type`, `duration_seconds`, `loop`, `muted`, `image_fit`, `is_active`, `sort_order`, `timestamps`.
+- **`ticket_feedbacks`**: `id`, `queue_ticket_id` (nullable unique FK), `counter_code`, `rating` (1–5), `comment`, `source` (`ticket_qr` / `counter_qr`), `feedback_date`, `timestamps`.
 - **`daily_sequences`**: `counter_code` (PK), `business_date`, `last_number`, `timestamps`.
 - **`checkin_tokens`**: `id`, `token_hash`, `token_ciphertext`, `expires_at`, `revoked_at`, `use_count`, `last_used_at`, `timestamps`.
 - **`queue_events`**: `id`, `queue_ticket_id`, `event_type`, `user_id`, `metadata`, `created_at`.

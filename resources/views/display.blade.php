@@ -70,13 +70,28 @@
 </div>
 
 {{-- ═══ Main TV Stage (Full-Screen Queue + Dedicated Recent Calls Sidebar) ═══ --}}
-<main class="display-main display-main-queue-only">
+<main class="display-main display-main-queue-only{{ ($settings['media_panel_enabled'] ?? false) ? ' is-media-on' : '' }}" data-display-main>
     {{-- Main Left: Full-Screen Live Counters --}}
     <div class="display-queue-panel">
         <div class="display-queue" data-counters>
             <section class="display-counter">Menyambung…</section>
         </div>
     </div>
+
+    {{-- Centre: Rotating media materials (enabled from Admin › Bahan Paparan TV) --}}
+    <section class="display-media-panel" data-media-panel aria-label="Bahan paparan" @unless($settings['media_panel_enabled'] ?? false) hidden @endunless>
+        <div class="display-media-header">
+            <div class="media-header-left">
+                <span class="media-header-dot"></span>
+                <h2>Info &amp; Hebahan</h2>
+            </div>
+            <div class="display-media-caption" data-media-caption></div>
+        </div>
+        <div class="display-media-stage" data-media-stage>
+            <p class="muted">Memuatkan bahan paparan…</p>
+        </div>
+        <div class="display-media-progress" aria-hidden="true"><span data-media-progress></span></div>
+    </section>
 
     {{-- Right Sidebar: Previously Called Numbers --}}
     <aside class="display-recent-panel" data-recent-calls aria-label="Panggilan terkini">

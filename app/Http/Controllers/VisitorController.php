@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CheckinToken;
 use App\Models\Counter;
 use App\Models\QueueTicket;
+use App\Models\TicketFeedback;
 use App\Services\CheckinService;
 use App\Services\CounterCatalogue;
 use App\Services\QueueService;
@@ -108,7 +109,10 @@ class VisitorController extends Controller
             return response()->view('visitor.not-found', [], 404);
         }
 
-        return view('visitor.status', $this->statusData($ticket) + ['token' => $token]);
+        return view('visitor.status', $this->statusData($ticket) + [
+            'token' => $token,
+            'scale' => TicketFeedback::scale(),
+        ]);
     }
 
     public function state(string $token): JsonResponse
@@ -120,6 +124,8 @@ class VisitorController extends Controller
             'ticket' => $data['ticket']->only(['ticket_no', 'counter_code', 'service_type', 'status', 'business_date', 'queue_date']),
             'current' => $data['current']?->ticket_no, 'ahead' => $data['ahead'],
             'estimate' => $data['estimate'], 'counter_status' => $data['counterStatus'],
+            'rated' => $data['feedback'] !== null,
+            'rating' => $data['feedback']?->rating,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -136,6 +142,7 @@ class VisitorController extends Controller
             'ticket' => $ticket, 'current' => $current, 'ahead' => $ahead,
             'counterStatus' => $counter->is_active ? $counter->statusLabel() : 'Tidak aktif',
             'estimate' => app(WaitingEstimate::class)->forTicket($ticket, $ahead, $current, $counter),
+            'feedback' => TicketFeedback::query()->where('queue_ticket_id', $ticket->id)->first(),
         ];
     }
 }

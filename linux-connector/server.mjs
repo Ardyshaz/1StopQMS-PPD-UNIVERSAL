@@ -43,7 +43,7 @@ const readConfig = () => {
         DeviceToken: String(cfg.DeviceToken).trim(),
         PrinterMode: String(cfg.PrinterMode || 'usb').toLowerCase(), // 'usb' | 'tcp' | 'cups'
         PrinterDevice: String(cfg.PrinterDevice || '/dev/usb/lp0'),
-        PrinterHost: String(cfg.PrinterHost || '192.168.1.50'),
+        PrinterHost: String(cfg.PrinterHost || '10.135.118.68'),
         PrinterPort: Number(cfg.PrinterPort || 9100),
         PrinterName: String(cfg.PrinterName || 'POS-80'),
         ListenAddress: String(cfg.ListenAddress || '127.0.0.1'),
@@ -66,7 +66,7 @@ const getDefaultTemplate = () => ({
     bodyFontSize: 8,
     alignment: 'center',
     headerLine1: 'PEJABAT PENDIDIKAN DAERAH',
-    headerLine2: 'DAERAH ANDA',
+    headerLine2: 'CONTOH',
     ticketLabel: 'NOMBOR GILIRAN',
     footerLine1: 'Sila tunggu nombor anda dipanggil.',
     footerLine2: 'Terima kasih.',
@@ -74,6 +74,8 @@ const getDefaultTemplate = () => ({
     showDateTime: true,
     showDividers: true,
     showLogo: true,
+    showQrCode: true,
+    qrCaption: 'Imbas QR: Pantau giliran & nilai',
     logoSizeMm: 16,
     logoDataUrl: '',
     printerName: '',
@@ -110,6 +112,8 @@ const sanitizeTemplate = (input) => {
         showDateTime: pickBool('showDateTime'),
         showDividers: pickBool('showDividers'),
         showLogo: pickBool('showLogo'),
+        showQrCode: pickBool('showQrCode'),
+        qrCaption: pickText('qrCaption', 80),
         logoSizeMm: pickNum('logoSizeMm', 8, 40),
         logoDataUrl: /^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$/.test(rawLogo) && rawLogo.length <= 450000 ? rawLogo : '',
         printerName: pickText('printerName', 120),
@@ -310,7 +314,26 @@ const buildEscPosBuffer = async (ticket, tpl) => {
     if (tpl.footerLine1) pushText(tpl.footerLine1);
     if (tpl.footerLine2) pushText(tpl.footerLine2);
 
-    pushText('\n\n\n');
+    // Optional native ESC/POS QR code linking directly to this ticket's live status & 1-5 rating
+    if (tpl.showQrCode !== false && ticket.status_url) {
+        const qrData = Buffer.from(String(ticket.status_url), 'ascii');
+        const storeLen = qrData.length + 3;
+        const pL = storeLen & 0xff;
+        const pH = (storeLen >> 8) & 0xff;
+        const moduleSize = tpl.paperWidthMm >= 72 ? 5 : 4;
+        pushBytes(ESC, 0x61, 0x01); // Center QR
+        pushBytes(GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00); // Model 2
+        pushBytes(GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, moduleSize); // Module size (4 or 5)
+        pushBytes(GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31); // Error correction M (49)
+        pushBytes(GS, 0x28, 0x6b, pL, pH, 0x31, 0x50, 0x30); // Store QR data
+        chunks.push(qrData);
+        pushBytes(GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30); // Print QR
+        if (tpl.qrCaption) pushText(tpl.qrCaption);
+        pushBytes(ESC, 0x61, alignCode);
+        pushText('\n\n');
+    } else {
+        pushText('\n\n\n');
+    }
     pushBytes(GS, 0x56, 0x42, 0x03); // Feed & partial cut
 
     return Buffer.concat(chunks);

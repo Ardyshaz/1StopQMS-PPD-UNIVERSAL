@@ -4,6 +4,14 @@ All notable changes to **1Stop QMS (Universal PPD Edition)** are documented in t
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.1.0] — 2026-12-14
+
+### Added
+- **Visitor Satisfaction Ratings & Anti-Spam Hardening (`/nilai` & per-ticket QR ratings):** 1–5 emoji ratings, per-ticket kiosk QR links, encrypted `_ft` form-render token validation, honeypot, and rate limiting.
+- **Interactive Analytics Infographics & Weekly/Monthly Reports:** Upgraded counter performance and service breakdown to interactive infographics, 12-hour AM/PM hourly charts, weekly/monthly report presets, and official system-generated colophon footer on A4 PDF reports.
+- **TV Display Enhancements:** Counter-colored recent call rows and badges on `/display`, TV media panel toggle, and Linux GPU hardware acceleration flags in `linux-connector/launch-tv.sh`.
+- **CI:** Added JavaScript unit test suite (`node --test tests/js/*.test.mjs`, 36 tests) to GitHub Actions alongside PHPUnit.
+
 ## [v1.0.4] — 2026-12-14
 
 ### Added

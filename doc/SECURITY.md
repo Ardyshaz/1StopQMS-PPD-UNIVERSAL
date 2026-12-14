@@ -59,7 +59,7 @@ All access permissions are strictly validated on the server:
 
 | Role | Permitted Routes & Capabilities | Enforcement Mechanism |
 |---|---|---|
-| **Public / Visitor** | `/`, `/checkin/{token}`, `/queue/{token}` | Rate limited; read-only status checks |
+| **Public / Visitor** | `/`, `/checkin/{token}`, `/queue/{token}`, `/queue/{token}/nilai`, `/nilai/{counter?}` | Rate limited; read-only status checks; ticket feedback limited to 1 per ticket; public `/nilai` anti-spam protected |
 | **Counter Operator** | `/counter/{counter}`, `/counter/{counter}/next`, `/counter/{counter}/action/*`, `/counter/{counter}/status` | Server check: `User::canOperate($counterCode)`. Counter A cannot call or access Counter B. |
 | **Administrator** | `/admin`, all sub-tabs, settings, materials, counters, ticket actions, TV controls | Server check: `User::isAdmin()`. Non-admins receive **403 Forbidden**. |
 
@@ -71,6 +71,15 @@ Key endpoints are protected against brute-force and Denial-of-Service (DoS) atta
 - `throttle:login`: Protects the login endpoint (`/login`) against credential brute-forcing (5 attempts per minute).
 - `throttle:checkin`: Limits repeated check-in page visits.
 - `throttle:ticket-create`: Limits rapid ticket generation from the same IP address.
+- **Public Desk Feedback Anti-Spam (`POST /nilai`)**:
+  - `throttle:4,10` per IP (using verified `CF-Connecting-IP` real client IP behind Cloudflare) + 10-minute per-session cooldown (`feedback_last_submitted_at`).
+  - Hidden honeypot field (`website`) silently drops automated bot submissions without writing to the database.
+  - **Required** encrypted form-render timestamp (`_ft`): requests missing or tampering with `_ft` are rejected (`422`), blocking direct raw bot `POST` scripts; valid tokens submitted faster than 1 second (`< 1s`) are silently dropped.
+  - Operating hours & counter status gate (Mon–Fri `07:30–17:30` MYT while counter is active/not closed; logged-in admins exempt for testing).
+  - `X-Robots-Tag: noindex, nofollow` prevents search engines and crawlers from indexing `/nilai/*`.
+  - **Recommended Cloudflare Edge WAF Rule (optional extra layer):** `URI Path starts with "/nilai" AND Country != "Malaysia (MY)"` → **Managed Challenge** (preferred over hard Block so local visitors using VPN/WARP/iCloud Private Relay are not locked out). Reduces residual automated bot/scanner risk from **Low (~2.0/10)** to **Very Low (~0.5/10)** with zero friction for Malaysian visitors.
+- **Per-Ticket Feedback (`POST /queue/{token}/nilai`)**:
+  - Requires valid unguessable visitor token (`visitor_token_hash`), `throttle:12,1`, ticket status in `CALLED`/`SERVING`/`COMPLETED`, and DB-enforced unique constraint on `queue_ticket_id` (1 rating per ticket).
 
 ---
 
@@ -82,13 +91,14 @@ Key endpoints are protected against brute-force and Denial-of-Service (DoS) atta
 
 ---
 
-## 7. Future Production Hardening Checklist
+## 7. Production Hardening Checklist
 
-When transitioning from the local prototype to production:
-- [ ] Enforce HTTPS with strict TLS 1.3 via reverse proxy (Nginx / Cloudflare).
+Production deployment (`qms.ppdkiu.net` behind Cloudflare + Nginx + PHP-FPM):
+- [x] Enforce HTTPS via reverse proxy (Nginx / Cloudflare) with `CF-Connecting-IP` real client IP restoration.
+- [x] Enforce baseline HTTP security headers (`SecurityHeaders` middleware: `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`).
+- [x] Run PHP-FPM processes under an unprivileged system user (`qms`).
 - [ ] Configure Content Security Policy (CSP) headers.
-- [ ] Enable Cloudflare WAF (Web Application Firewall) with geo-restriction and rate limiting.
-- [ ] Run PHP-FPM processes under an unprivileged system user.
+- [ ] Enable Cloudflare WAF Custom Rule for `/nilai` (`URI Path starts with "/nilai" AND Country != "MY"` → **Managed Challenge**).
 - [ ] Restrict SSH access with public key authentication and disabled password login.
 - [ ] Schedule automated daily offsite encrypted database backups.
 
