@@ -1,18 +1,62 @@
 # 1Stop QMS — Universal Digital Queue Management System (PPD Edition)
 
+[![Tests](https://github.com/Ardyshaz/1StopQMS-PPD-UNIVERSAL/actions/workflows/tests.yml/badge.svg)](https://github.com/Ardyshaz/1StopQMS-PPD-UNIVERSAL/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/Ardyshaz/1StopQMS-PPD-UNIVERSAL)](https://github.com/Ardyshaz/1StopQMS-PPD-UNIVERSAL/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)](composer.json)
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](composer.json)
+[![Database](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)](doc/ARCHITECTURE.md)
+
 > **Open-source, white-label digital queue management system built for Malaysian District Education Offices (*Pejabat Pendidikan Daerah*, PPD) and public-sector service counters.**
 
-### English Overview
+[English Overview](#english-overview) · [Quick Start](#quick-start-local-development) · [Documentation](#documentation-index) · [Dokumentasi Bahasa Melayu](#dokumentasi-bahasa-melayu) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-**1Stop QMS** is a production-tested, self-hostable queue management platform built with **Laravel 13, PHP 8.3+, SQLite (WAL mode), Blade, and Tailwind CSS v4 (Vite)**. It enables public-sector service counters to run a complete paperless or thermal-ticket queue system on low-cost hardware without external database servers.
+---
 
-- **Visitor Check-In:** Daily rotating QR code check-in or physical touch kiosk with real-time mobile ticket status (`/queue/{token}`) and sound/vibration alerts.
-- **Counter Staff Portal (`/kaunter/{code}`):** Zero-reload AJAX operations (`Serve Next`, `Transfer`, `Recall Skipped`, `Break/Close`, keyboard shortcuts) with Google Workspace SSO (`@moe.gov.my`).
-- **Lobby TV Display (`/display`):** Full-screen queue board with Active Call Spotlight, ticker announcements, ding-dong chime, and Bahasa Melayu neural TTS (free Microsoft Edge `Yasmin` voice, plus optional Azure Speech / Google Cloud TTS / ElevenLabs).
-- **Physical Thermal Kiosk Connectors (`linux-connector/` & `surface-connector/`):** Driverless ESC/POS 58mm/80mm thermal printing with raster crest logo over USB (`/dev/usb/lp0`), LAN TCP (`9100`), or Windows Print Spooler, plus unattended Debian dual-screen (kiosk + HDMI TV) autostart.
-- **Analytics & Official Reporting:** Date-range visual dashboards, CSV export, printable A4 QR posters, and 1-page official A4 PDF reports.
-- **Automated Verification:** 157 PHPUnit tests + 35 JavaScript tests.
-- **License:** [MIT License](LICENSE) — free to use, modify, and deploy across any PPD or public service counter.
+## English Overview
+
+**1Stop QMS** is a production-tested, self-hostable queue management platform built with **Laravel 13, PHP 8.3+, SQLite (WAL mode), Blade, and Tailwind CSS v4 (Vite)**. It enables public-sector service counters to run a complete paperless or thermal-ticket queue system on low-cost hardware with zero external database server overhead.
+
+### Key Capabilities
+- **Visitor Check-In (QR & Touch Kiosk):** Anonymous check-in via daily rotating QR codes or physical touchscreens, live mobile wait-time tracking (`/queue/{token}`), and audio/vibration call alerts.
+- **Counter Staff Portal (`/kaunter/{code}` & `/laporan`):** Zero-reload AJAX queue controls (`Serve Next`, `Transfer`, `Recall Skipped`, `Break/Close`, keyboard shortcuts `N`/`R`/`C`) secured by **Google Workspace SSO (`@moe.gov.my`)** with explicit admin allowlisting.
+- **Lobby TV Display (`/display`):** Full-screen corporate display with Active Call Spotlight, running ticker, flash announcements, ding-dong chime, and **Bahasa Melayu neural TTS** (free Microsoft Edge `Yasmin` voice on Linux & Windows, plus optional Azure Speech, Google Cloud TTS, and ElevenLabs).
+- **Physical Thermal Kiosk Connectors:**
+  - [**Linux Connector (`linux-connector/`)**](linux-connector/README.md) — Zero-dependency Node.js connector for Debian 12/13 & Ubuntu with direct ESC/POS printing over USB (`/dev/usb/lp0`), LAN TCP (`9100`), or CUPS, plus unattended dual-screen (VGA kiosk + HDMI TV) autostart.
+  - [**Windows Connector (`surface-connector/`)**](surface-connector/README.md) — PowerShell bridge for Windows 10/11 tablets/PCs via Windows Print Spooler, with a visual **Receipt Designer (`/designer`)**.
+- **Admin Analytics & Official Reporting (`/admin`):** Date-range infographics (pie charts, peak-hour graphs, counter comparisons), CSV exports, printable A4 QR posters, and 1-page official A4 PDF reports.
+- **Automated Verification:** 157 PHPUnit tests + 35 JavaScript tests running on in-memory SQLite.
+
+### Quick Start (Local Development)
+
+```bash
+git clone https://github.com/Ardyshaz/1StopQMS-PPD-UNIVERSAL.git
+cd 1StopQMS-PPD-UNIVERSAL
+composer install
+npm ci && npm run build
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan qms:initialize
+php artisan test
+php artisan serve
+```
+
+### Documentation Index
+
+| Document | Description |
+| :--- | :--- |
+| [Architecture](doc/ARCHITECTURE.md) | System architecture, SQLite WAL concurrency, and component boundaries |
+| [User Flow](doc/USER-FLOW.md) | End-to-end visitor, counter staff, TV display, and admin workflows |
+| [Google Workspace SSO](doc/GOOGLE-WORKSPACE-DEPLOYMENT.md) | OAuth setup and explicit staff approval policy |
+| [Initialization & Counters](doc/INITIALIZATION-AND-COUNTERS.md) | First-time bootstrap and dynamic counter management |
+| [LAN Operations & Recovery](doc/LAN-OPERATIONS-AND-RECOVERY.md) | Local network QR origins, kiosk resilience, and recovery steps |
+| [Security Architecture](doc/SECURITY.md) | Threat model, token scoping, and hardening notes |
+| [Linux Kiosk Connector](linux-connector/README.md) | Debian 12/13 & Ubuntu thermal kiosk + HDMI TV setup |
+| [Windows Kiosk Connector](surface-connector/README.md) | Windows 10/11 / Surface thermal kiosk & receipt designer |
+| [Contributing](CONTRIBUTING.md) | How to contribute, run tests, and submit pull requests |
+| [Changelog](CHANGELOG.md) | Release history (`v1.0.0` – `v1.0.3`) |
 
 ---
 

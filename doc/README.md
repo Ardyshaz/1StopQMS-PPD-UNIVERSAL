@@ -1,6 +1,6 @@
-# PPDKU CloudQMS / 1Stop QMS
+# 1Stop QMS — Panduan Pembangunan Tempatan & Operasi
 
-Sistem Pengurusan Giliran Tanpa Nama Tempatan (Anonymous Queue Management System) berasaskan **Laravel 13.x + PHP 8.3 + SQLite + Tailwind CSS/Vite**, dibangunkan khusus untuk Pejabat Pendidikan Daerah (PPD).
+Sistem Pengurusan Giliran Tanpa Nama (Anonymous Queue Management System) berasaskan **Laravel 13.x + PHP 8.3+ + SQLite (WAL) + Tailwind CSS/Vite**, dibangunkan khusus untuk Pejabat Pendidikan Daerah (PPD) dan kaunter perkhidmatan awam.
 
 Sistem ini merangkumi modul lengkap:
 - **Kiosk Check-In & Tiket Pelawat Tanpa Nama**: Check-in fizikal berasaskan kod QR berputar harian.
@@ -11,13 +11,11 @@ Sistem ini merangkumi modul lengkap:
 
 Untuk deployment VPS `qms.ppd-anda.edu.my`, rujuk [Google Workspace dan Staff Access](GOOGLE-WORKSPACE-DEPLOYMENT.md). Login staf menggunakan Google Workspace MOE yang diluluskan secara eksplisit; laluan kiosk, status giliran dan paparan TV kekal awam.
 
-## Status operasi semasa
+## Status operasi & dokumentasi teknikal
 
-Sistem telah beroperasi secara rasmi (**Go-Live 1 Disember 2026**) di **https://qms.ppd-anda.edu.my** bersama integrasi pencetak terma **ZYWELL ZY307Q** (`POS-80` / `EML POS-80C`).
-
-- **Kiosk Utama (Linux — Debian 13 XFCE pada Dell SFF):** [`linux-connector/`](../linux-connector/README.md) — Node.js tanpa kebergantungan npm, cetakan terus USB ESC/POS (`/dev/usb/lp0`) lengkap dengan logo raster (`python3-pil`), Microsoft Edge untuk suara Melayu percuma **Yasmin**, serta 2 pintasan dual-screen (`Ticket Kiosk` VGA + `Paparan Tiket` HDMI).
-- **Kiosk Sandaran (Windows — Surface Go 2):** [`surface-connector/`](../surface-connector/README.md) — PowerShell Windows Print Spooler + Pereka Resit (`/designer`).
-- **Audit & Rekod Terkini:** Rujuk [Laporan Audit Teknikal (3 Dis 2026)](TECHNICAL-AUDIT-2026-12-03.md), [Session Handoff](SESSION-HANDOFF.md), dan [Status Integrasi ZY307Q](ZY307Q-PRINTER-INTEGRATION-STATUS.md).
+- **Kiosk Utama (Linux — Debian 12/13 XFCE):** [`linux-connector/`](../linux-connector/README.md) — Node.js tanpa kebergantungan npm, cetakan terus USB ESC/POS (`/dev/usb/lp0`) lengkap dengan logo raster (`python3-pil`), Microsoft Edge untuk suara Melayu percuma **Yasmin**, serta 2 pintasan dual-screen (`Ticket Kiosk` VGA + `Paparan Tiket` HDMI).
+- **Kiosk Sandaran (Windows 10/11 / Surface):** [`surface-connector/`](../surface-connector/README.md) — PowerShell Windows Print Spooler + Pereka Resit (`/designer`).
+- **Dokumen Teknikal Lain:** [Architecture](ARCHITECTURE.md) · [User Flow](USER-FLOW.md) · [Business Day Policy](BUSINESS-DAY-POLICY.md) · [Initialization & Counters](INITIALIZATION-AND-COUNTERS.md) · [LAN Operations & Recovery](LAN-OPERATIONS-AND-RECOVERY.md) · [Security](SECURITY.md) · [Local User Manual](LOCAL-USER-MANUAL.md) · [Roadmap](ROADMAP.md).
 
 ---
 

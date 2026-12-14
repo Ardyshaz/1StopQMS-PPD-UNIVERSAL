@@ -1,4 +1,6 @@
-# PPDKU Linux Kiosk Connector (Debian 12/13 & Ubuntu)
+# 1Stop QMS — Linux Kiosk Connector (Debian 12/13 & Ubuntu)
+
+> Lightweight, zero-dependency **Node.js** thermal kiosk connector for Debian 12/13 (XFCE) and Ubuntu desktops. Supports driverless ESC/POS printing over **USB (`/dev/usb/lp0`)**, **LAN TCP (`9100`)**, or **CUPS**, plus unattended dual-screen (kiosk + HDMI TV) autostart.
 
 Connector ringan berasaskan **Node.js tulen (tiada `npm install`)** khusus untuk Desktop PC (seperti Dell SFF HDD) yang menjalankan **Debian 12/13 XFCE** atau **Xubuntu**.
 

@@ -1,6 +1,8 @@
-# PPDKU Surface USB Kiosk Connector
+# 1Stop QMS — Windows Kiosk Connector (Windows 10/11 & Surface)
 
-Connector ini dijalankan **pada Surface Go 2 sahaja**. Ia menjadi jambatan antara kiosk sentuh awam, CloudQMS dan Windows printer queue bernama `printer-80`. Connector tidak bergantung pada jenis kabel: Windows boleh menghantar queue ini melalui USB atau LAN.
+> Local PowerShell bridge connecting a Windows touchscreen kiosk (e.g., Surface Go 2 or Windows PC) to **1Stop QMS** and any Windows thermal printer queue (`58mm` / `80mm`), complete with a built-in **Receipt Designer (`/designer`)**.
+
+Connector ini dijalankan pada **Windows 10/11 atau tablet Surface**. Ia menjadi jambatan antara kiosk sentuh awam, 1Stop QMS dan Windows printer queue bernama `printer-80`. Connector tidak bergantung pada jenis kabel: Windows boleh menghantar queue ini melalui USB atau LAN.
 
 ## Cara ia berfungsi
 

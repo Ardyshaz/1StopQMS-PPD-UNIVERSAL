@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "ppdku/cloudqms",
+    "name": "ardyshaz/1stop-qms",
     "type": "project",
-    "description": "Local prototype of PPDKU CloudQMS / 1Stop QMS.",
-    "keywords": ["laravel", "framework"],
+    "description": "Open-source universal digital queue management system (Laravel 13, SQLite WAL, ESC/POS kiosk, TV display) for Malaysian District Education Offices (PPD) and public-sector counters.",
+    "keywords": ["laravel", "php", "queue-management", "kiosk", "escpos", "sqlite", "open-source", "public-sector"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
