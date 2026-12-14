@@ -1,4 +1,22 @@
-# 1Stop QMS — Sistem Pengurusan Giliran Digital (Edisi Universal PPD)
+# 1Stop QMS — Universal Digital Queue Management System (PPD Edition)
+
+> **Open-source, white-label digital queue management system built for Malaysian District Education Offices (*Pejabat Pendidikan Daerah*, PPD) and public-sector service counters.**
+
+### English Overview
+
+**1Stop QMS** is a production-tested, self-hostable queue management platform built with **Laravel 13, PHP 8.3+, SQLite (WAL mode), Blade, and Tailwind CSS v4 (Vite)**. It enables public-sector service counters to run a complete paperless or thermal-ticket queue system on low-cost hardware without external database servers.
+
+- **Visitor Check-In:** Daily rotating QR code check-in or physical touch kiosk with real-time mobile ticket status (`/queue/{token}`) and sound/vibration alerts.
+- **Counter Staff Portal (`/kaunter/{code}`):** Zero-reload AJAX operations (`Serve Next`, `Transfer`, `Recall Skipped`, `Break/Close`, keyboard shortcuts) with Google Workspace SSO (`@moe.gov.my`).
+- **Lobby TV Display (`/display`):** Full-screen queue board with Active Call Spotlight, ticker announcements, ding-dong chime, and Bahasa Melayu neural TTS (free Microsoft Edge `Yasmin` voice, plus optional Azure Speech / Google Cloud TTS / ElevenLabs).
+- **Physical Thermal Kiosk Connectors (`linux-connector/` & `surface-connector/`):** Driverless ESC/POS 58mm/80mm thermal printing with raster crest logo over USB (`/dev/usb/lp0`), LAN TCP (`9100`), or Windows Print Spooler, plus unattended Debian dual-screen (kiosk + HDMI TV) autostart.
+- **Analytics & Official Reporting:** Date-range visual dashboards, CSV export, printable A4 QR posters, and 1-page official A4 PDF reports.
+- **Automated Verification:** 157 PHPUnit tests + 35 JavaScript tests.
+- **License:** [MIT License](LICENSE) — free to use, modify, and deploy across any PPD or public service counter.
+
+---
+
+## Dokumentasi Bahasa Melayu
 
 **Sistem pengurusan giliran moden khusus untuk Pejabat Pendidikan Daerah (PPD) di bawah Kementerian Pendidikan Malaysia.**
 
@@ -8,10 +26,11 @@ Dibina menggunakan **Laravel 13, PHP 8.3+, SQLite (WAL), Blade, Tailwind CSS v4 
 
 ## Status Projek
 
-- **Versi:** `v1.0.0` (Edisi Universal PPD — *White-Label Ready*)
+- **Versi:** `v1.0.3` (Edisi Universal PPD — *White-Label Ready*)
 - **Status:** Sedia Produksi (*Production-Ready*, diuji secara langsung dalam operasi harian pejabat PPD)
 - **Keperluan Pangkalan Data:** SQLite (mod `WAL` aktif — tiada MySQL/MariaDB diperlukan)
 - **Pengesahan Automatik:** 157 ujian PHPUnit + 35 ujian JavaScript
+- **Lesen:** [MIT License](LICENSE)
 
 ---
 
