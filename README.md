@@ -29,6 +29,9 @@
 
 ### Screenshots
 
+![1Stop QMS Reception Desk Kiosk Setup — Tablet & Thermal Printer](doc/screenshots/kiosk-desk-setup.jpg)
+*Illustrative office reception counter setup: touchscreen tablet running the 1Stop QMS ticket kiosk paired with an ESC/POS thermal receipt printer issuing QR queue tickets.*
+
 | Lobby TV Display (`/display`) | Counter Staff Portal (`/kaunter/A`) |
 | :---: | :---: |
 | ![Lobby TV Display](doc/screenshots/tv-display.png) | ![Counter Staff Portal](doc/screenshots/counter-portal.png) |
