@@ -1,10 +1,19 @@
 import { createPoller, fetchJson } from './live-polling.js';
 
+const TERMINAL_STATUSES = ['COMPLETED', 'SKIPPED', 'CANCELLED'];
+
 export function renderVisitorStatus(root, data) {
     const labels = { WAITING: 'Menunggu', CALLED: 'Dipanggil', SERVING: 'Sedang Dilayan', COMPLETED: 'Selesai', SKIPPED: 'Dilangkau', CANCELLED: 'Dibatalkan' };
+    const badgeClasses = { CALLED: 'badge-warning', SERVING: 'badge-info', COMPLETED: 'badge-success', SKIPPED: 'badge-neutral', CANCELLED: 'badge-danger' };
     const put = (selector, value) => { const node = root.querySelector(selector); if (node) node.textContent = String(value ?? '—'); };
     const ticket = data.ticket;
-    put('[data-ticket-state]', labels[ticket.status] ?? ticket.status);
+    const isTerminal = TERMINAL_STATUSES.includes(ticket.status);
+    const canRate = ['CALLED', 'SERVING', 'COMPLETED'].includes(ticket.status);
+    const stateBadge = root.querySelector('[data-ticket-state]');
+    if (stateBadge) {
+        stateBadge.textContent = String(labels[ticket.status] ?? ticket.status ?? '—');
+        stateBadge.className = `badge ${badgeClasses[ticket.status] ?? 'badge-info'}`;
+    }
     put('[data-status-current]', data.current);
     put('[data-status-ahead]', data.ahead);
     put('[data-status-counter]', data.counter_status);
@@ -19,8 +28,12 @@ export function renderVisitorStatus(root, data) {
         carry.hidden = ticket.business_date >= ticket.queue_date;
         carry.textContent = `Giliran asal ${ticket.business_date} dibawa ke ${ticket.queue_date} tanpa menukar nombor atau status perkhidmatan.`;
     }
+    const liveSection = root.querySelector('[data-status-live-section]');
+    if (liveSection) liveSection.hidden = isTerminal;
+    const lockedHint = root.querySelector('[data-feedback-locked]');
+    if (lockedHint) lockedHint.hidden = ticket.status !== 'WAITING' || !!data.rated;
     const feedbackCard = root.querySelector('[data-feedback-card]');
-    if (feedbackCard && ['CALLED', 'SERVING', 'COMPLETED'].includes(ticket.status)) {
+    if (feedbackCard && (canRate || data.rated)) {
         feedbackCard.hidden = false;
     }
 }
@@ -79,6 +92,11 @@ export function initVisitorStatus(root) {
         }
     });
 
+    if (TERMINAL_STATUSES.includes(root.dataset?.ticketStatus || '')) {
+        return null;
+    }
+
+    let finished = false;
     const poller = createPoller(async (signal) => {
         const data = await fetchJson(root.dataset.stateUrl, { signal });
         if (!data.ticket || !Number.isInteger(data.ahead) || !data.estimate) throw new Error('Invalid visitor state');
@@ -90,8 +108,19 @@ export function initVisitorStatus(root) {
         }
         lastStatus = data.ticket.status;
         lastAhead = data.ahead;
+        if (TERMINAL_STATUSES.includes(data.ticket.status)) {
+            finished = true;
+            poller.stop();
+            if (wakeLock) { wakeLock.release?.().catch(() => {}); wakeLock = null; }
+            if (connection) {
+                connection.dataset.state = 'done';
+                connection.textContent = data.ticket.status === 'COMPLETED'
+                    ? 'Urusan giliran telah selesai.'
+                    : 'Status giliran telah tamat.';
+            }
+        }
     }, { interval: 5000, onState: (state) => {
-        if (!connection) return;
+        if (!connection || finished) return;
         connection.dataset.state = state.state;
         connection.textContent = state.state === 'connected'
             ? 'Dikemas kini · ' + new Date(state.lastSuccess).toLocaleTimeString('ms-MY')

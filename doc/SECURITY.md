@@ -93,7 +93,7 @@ Key endpoints are protected against brute-force and Denial-of-Service (DoS) atta
 
 ## 7. Production Hardening Checklist
 
-Production deployment (`qms.ppdkiu.net` behind Cloudflare + Nginx + PHP-FPM):
+Production deployment (`qms.ppd-anda.edu.my` behind Cloudflare + Nginx + PHP-FPM):
 - [x] Enforce HTTPS via reverse proxy (Nginx / Cloudflare) with `CF-Connecting-IP` real client IP restoration.
 - [x] Enforce baseline HTTP security headers (`SecurityHeaders` middleware: `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`).
 - [x] Run PHP-FPM processes under an unprivileged system user (`qms`).

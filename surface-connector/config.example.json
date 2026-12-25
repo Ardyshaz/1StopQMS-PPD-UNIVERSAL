@@ -1,5 +1,5 @@
 {
-  "QmsUrl": "https://qms.ppdkiu.net",
+  "QmsUrl": "https://qms.ppd-anda.edu.my",
   "DeviceToken": "PASTE_TOKEN_FROM_qms:kiosk-token_HERE",
   "PrinterName": "printer-80",
   "ListenAddress": "127.0.0.1",

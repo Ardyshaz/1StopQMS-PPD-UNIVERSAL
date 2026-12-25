@@ -35,7 +35,7 @@ Use the final hostname `qms.ppd-anda.edu.my`. The Google OAuth client can be con
 
 3. Set Cloudflare SSL/TLS mode to **Full (strict)**. Keep the proxy enabled while issuing the origin TLS certificate when the server firewall admits web traffic only from Cloudflare.
 4. Verify the origin certificate, public display and approved-login flow at `https://qms.ppd-anda.edu.my`.
-5. Keep Cloudflare caching disabled for application responses and preserve all existing `ppdkiu.net` records, especially MX and TXT records.
+5. Keep Cloudflare caching disabled for application responses and preserve all existing `ppd-anda.edu.my` records, especially MX and TXT records.
 
 The lobby desktop/TV should open `https://qms.ppd-anda.edu.my/display?lite=1`. It needs no staff login; staff controls remain protected by Google Workspace access.
 

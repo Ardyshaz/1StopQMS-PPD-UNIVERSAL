@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-URL="${1:-https://qms.ppdkiu.net/display?autostart=1}"
+URL="${1:-https://qms.ppd-anda.edu.my/display?autostart=1}"
 
 # Wait up to 45 seconds for network & QMS server to become reachable after boot
 CHECK_URL="$(printf '%s' "$URL" | sed -E 's#(https?://[^/]+).*#\1/up#')"

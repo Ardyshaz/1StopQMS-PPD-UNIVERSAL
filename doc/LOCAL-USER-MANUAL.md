@@ -1,6 +1,6 @@
 # Manual Pengguna Tempatan — 1Stop QMS (PPDKU CloudQMS)
 
-Manual komprehensif ini disediakan untuk membimbing pentadbir dan petugas kaunter Pejabat Pendidikan Daerah Kinta Utara (PPDKU) dalam mengendalikan prototaip sistem giliran tempatan pada komputer Windows dan rangkaian LAN pejabat.
+Manual komprehensif ini disediakan untuk membimbing pentadbir dan petugas kaunter Pejabat Pendidikan Daerah (PPD) dalam mengendalikan prototaip sistem giliran tempatan pada komputer Windows dan rangkaian LAN pejabat.
 
 ---
 
@@ -69,7 +69,7 @@ Untuk membolehkan telefon pintar pelawat mengimbas QR dan TV memaparkan giliran 
 1. Pelawat tiba di ruang lobi pejabat PPDKU.
 2. Pelawat mengimbas kod QR check-in harian yang dipaparkan pada kiosk tablet atau dicetak di pintu masuk.
 3. Skrin pelawat memaparkan antaramuka mesra telefon:
-   - Ucapan selamat datang rasmi PPD Kinta Utara.
+   - Ucapan selamat datang rasmi PPD.
    - Pilihan kaunter berdasarkan katalog aktif yang dikonfigurasi, termasuk kaunter tambahan seperti **Kaunter C**.
    - Pilihan urusan daripada katalog bersama: *Pertukaran Murid*, *Penempatan Murid*, *Pendaftaran Sekolah* dan *Lain-lain*.
 4. Pelawat menekan butang **AMBIL NOMBOR GILIRAN**.

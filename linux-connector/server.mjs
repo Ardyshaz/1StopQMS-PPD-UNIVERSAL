@@ -43,7 +43,7 @@ const readConfig = () => {
         DeviceToken: String(cfg.DeviceToken).trim(),
         PrinterMode: String(cfg.PrinterMode || 'usb').toLowerCase(), // 'usb' | 'tcp' | 'cups'
         PrinterDevice: String(cfg.PrinterDevice || '/dev/usb/lp0'),
-        PrinterHost: String(cfg.PrinterHost || '10.135.118.68'),
+        PrinterHost: String(cfg.PrinterHost || '192.168.1.50'),
         PrinterPort: Number(cfg.PrinterPort || 9100),
         PrinterName: String(cfg.PrinterName || 'POS-80'),
         ListenAddress: String(cfg.ListenAddress || '127.0.0.1'),

@@ -7,11 +7,15 @@
         'CALLED' => 'badge-warning',
         'SERVING' => 'badge-info',
         'COMPLETED' => 'badge-success',
+        'SKIPPED' => 'badge-neutral',
         'CANCELLED' => 'badge-danger',
         default => 'badge-info',
     };
+    $isTerminal = in_array($ticket->status, ['COMPLETED', 'SKIPPED', 'CANCELLED'], true);
+    $canRate = in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true);
+    $ratedScore = $feedback?->rating ?? session('feedback_submitted');
 @endphp
-<div class="card ticket-pass stack" data-status-page data-state-url="{{ route('queue.state', $token) }}">
+<div class="card ticket-pass stack" data-status-page data-ticket-status="{{ $ticket->status }}" data-state-url="{{ route('queue.state', $token) }}">
     <div data-status-called @if($ticket->status !== 'CALLED') hidden @endif class="ticket-called-banner" role="alert">
         NOMBOR ANDA DIPANGGIL — SILA KE KAUNTER {{ $ticket->counter_code }}
     </div>
@@ -39,32 +43,35 @@
 
     <div class="ticket-divider" aria-hidden="true"></div>
 
-    <div class="grid2 ticket-metrics">
-        <div class="ticket-metric-tile">
-            <div class="eyebrow">Sedang dilayan</div>
-            <strong class="ticket-metric-val" data-status-current>{{ $current?->ticket_no ?? '—' }}</strong>
+    <div class="stack" data-status-live-section @if($isTerminal) hidden @endif>
+        <div class="grid2 ticket-metrics">
+            <div class="ticket-metric-tile">
+                <div class="eyebrow">Sedang dilayan</div>
+                <strong class="ticket-metric-val" data-status-current>{{ $current?->ticket_no ?? '—' }}</strong>
+            </div>
+            <div class="ticket-metric-tile">
+                <div class="eyebrow">Di hadapan anda</div>
+                <strong class="ticket-metric-val" data-status-ahead>{{ $ahead }}</strong>
+            </div>
         </div>
-        <div class="ticket-metric-tile">
-            <div class="eyebrow">Di hadapan anda</div>
-            <strong class="ticket-metric-val" data-status-ahead>{{ $ahead }}</strong>
+
+        <div class="ticket-info-strip">
+            <p class="ticket-counter-line">Status kaunter: <strong data-status-counter>{{ $counterStatus }}</strong></p>
+            <p class="ticket-estimate" data-status-estimate>@if($ticket->status === 'WAITING')@if($estimate['range'] !== null) Anggaran menunggu: {{ $estimate['range'][0] }}–{{ $estimate['range'][1] }} minit. Anggaran boleh berubah. @else {{ $estimate['reason'] }} @endif @endif</p>
+        </div>
+
+        <div class="row row-tight ticket-actions-row">
+            <button type="button" class="button secondary btn-sm" data-alert-toggle aria-pressed="false">🔔 Aktifkan Bunyi &amp; Getar</button>
+            <button type="button" class="button secondary btn-sm" data-copy-link="{{ route('queue.status', $token) }}">Salin Pautan</button>
         </div>
     </div>
 
-    <div class="ticket-info-strip">
-        <p class="ticket-counter-line">Status kaunter: <strong data-status-counter>{{ $counterStatus }}</strong></p>
-        <p class="ticket-estimate" data-status-estimate>@if($ticket->status === 'WAITING')@if($estimate['range'] !== null) Anggaran menunggu: {{ $estimate['range'][0] }}–{{ $estimate['range'][1] }} minit. Anggaran boleh berubah. @else {{ $estimate['reason'] }} @endif @endif</p>
-    </div>
-
-    <div class="row row-tight ticket-actions-row">
-        <button type="button" class="button secondary btn-sm" data-alert-toggle aria-pressed="false">🔔 Aktifkan Bunyi &amp; Getar</button>
-        <button type="button" class="button secondary btn-sm" data-copy-link="{{ route('queue.status', $token) }}">Salin Pautan</button>
+    <div class="feedback-locked-hint" data-feedback-locked @unless($ticket->status === 'WAITING' && !$ratedScore) hidden @endunless>
+        <span aria-hidden="true">🔒</span>
+        <span>Penilaian perkhidmatan (1 – 5 emoji) akan dibuka secara automatik sebaik giliran anda dipanggil atau selesai dilayan.</span>
     </div>
 
     {{-- 1-5 Emoji Customer Satisfaction Rating (unlocked once CALLED / SERVING / COMPLETED) --}}
-    @php
-        $canRate = in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true);
-        $ratedScore = $feedback?->rating ?? session('feedback_submitted');
-    @endphp
     <section class="feedback-card stack-sm" data-feedback-card @unless($canRate || $ratedScore) hidden @endunless>
         @if($ratedScore)
             <div class="feedback-done">
@@ -99,6 +106,14 @@
         @endif
     </section>
 
-    <p data-status-connection class="ticket-connection muted" role="status">Status dikemas kini secara automatik setiap 5 saat.</p>
+    <p data-status-connection class="ticket-connection muted" role="status">
+        @if($ticket->status === 'COMPLETED')
+            Urusan giliran telah selesai.
+        @elseif($isTerminal)
+            Status giliran telah tamat.
+        @else
+            Status dikemas kini secara automatik setiap 5 saat.
+        @endif
+    </p>
 </div>
 @endsection

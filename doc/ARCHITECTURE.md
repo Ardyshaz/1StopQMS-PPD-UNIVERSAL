@@ -2,11 +2,11 @@
 
 ## 1. Overview & Operational Boundary
 
-PPDKU CloudQMS (1Stop QMS) is an anonymous, multi-counter queue management system tailored for the Pejabat Pendidikan Daerah Kinta Utara (PPDKU). It is built with **Laravel 13**, **PHP 8.3**, **SQLite**, and **Tailwind CSS / Vite**.
+1Stop QMS is an anonymous, multi-counter queue management system tailored for Pejabat Pendidikan Daerah (PPD). It is built with **Laravel 13**, **PHP 8.3**, **SQLite**, and **Tailwind CSS / Vite**.
 
 ### Local-Only Boundary
 The current phase runs on a single Windows host PC (or within an isolated office Wi-Fi LAN). It does not depend on:
-- PPD internal servers (`10.135.118.254`)
+- PPD internal servers (`192.168.1.10`)
 - Production VPS / Cloudflare / Public DNS
 - External SMS / WhatsApp / Telegram gateways
 

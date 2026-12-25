@@ -10,10 +10,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="poster-body">
+<body class="poster-body poster-size-a4">
     <div class="poster-toolbar">
         <a class="button secondary btn-sm" href="{{ route('admin') }}#qr-tickets">← Kembali ke Admin</a>
-        <button class="button btn-sm" type="button" onclick="window.print()">🖨️ Cetak Poster A4</button>
+        <div class="poster-size-switch" role="group" aria-label="Pilih saiz cetakan">
+            <button type="button" class="chip-btn" data-poster-size="a6" aria-pressed="false">A6 (105×148mm)</button>
+            <button type="button" class="chip-btn is-active" data-poster-size="a4" aria-pressed="true">A4 (Penuh)</button>
+        </div>
+        <button class="button btn-sm" type="button" data-poster-print-btn onclick="window.print()">🖨️ Cetak A4</button>
     </div>
 
     <main class="poster-sheet">
@@ -43,5 +47,7 @@
         </ol>
         <div class="poster-footer">1STOP QMS · SISTEM PENGURUSAN GILIRAN DIGITAL</div>
     </main>
+
+    <p class="poster-cut-hint" data-poster-a6-note hidden>✂️ Cetak pada kertas A4 (Skala 100%) dan gunting ikut garisan putus-putus (105 × 148 mm) untuk standee A6.</p>
 </body>
 </html>

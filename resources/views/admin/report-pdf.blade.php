@@ -59,7 +59,7 @@
         <div class="report-kpi">
             <span class="report-kpi-label">Jumlah Tiket</span>
             <strong class="report-kpi-val tabular-num">{{ $s['total'] }}</strong>
-            <small>@if($hasDaily){{ $s['operating_days'] ?? 0 }} hari · Purata {{ $s['avg_per_day'] ?? 0 }}/hari@else Keseluruhan tempoh @endif</small>
+            <small>@if($hasDaily){{ $s['operating_days'] ?? 0 }} hari · Purata {{ $s['avg_per_day'] ?? 0 }}/hari @else Keseluruhan tempoh @endif</small>
         </div>
         <div class="report-kpi is-green">
             <span class="report-kpi-label">Selesai Berkhidmat</span>
@@ -146,12 +146,13 @@
     @if($hasDaily)
         @php
             $dCount = count($daily);
-            $dSvgW = 680;
+            $dSvgW = max(680, $dCount * 22 + 44);
             $dBarW = max(10, min(36, (int) floor(($dSvgW - 44) / $dCount) - 5));
             $dGap = max(4, (int) floor(($dSvgW - 44 - $dBarW * $dCount) / max(1, $dCount - 1)));
+            $dValSize = $dCount > 20 ? 8 : 9;
         @endphp
         <section class="report-card">
-            <div class="row row-between" style="margin-bottom:6px">
+            <div class="row row-between report-daily-head" style="margin-bottom:6px">
                 <h2 style="margin:0">Trend Giliran Harian ({{ $s['operating_days'] ?? 0 }} Hari Beroperasi · Purata {{ $s['avg_per_day'] ?? 0 }} Tiket/Hari)</h2>
                 @if(!empty($s['peak_day_label']) && ($s['peak_day_count'] ?? 0) > 0)
                     <span class="badge badge-warning">Hari Puncak: {{ $s['peak_day_label'] }} ({{ $s['peak_day_count'] }})</span>
@@ -166,13 +167,18 @@
                         $dy = 110 - $dh;
                         $isDayPeak = $day['total'] > 0 && $day['total'] === ($s['peak_day_count'] ?? 0);
                         $dFill = $isDayPeak ? '#d97706' : '#0d5d91';
-                        $dLbl = $dCount <= 10 ? $day['label'] : ($dCount <= 31 ? $day['short'] : ($idx % 2 === 0 ? $day['label'] : ''));
+                        $isCrossMonthShort = str_contains((string) $day['short'], '/');
+                        $dLbl = $dCount <= 10
+                            ? $day['label']
+                            : ($dCount <= 31
+                                ? ($isCrossMonthShort && $dCount > 18
+                                    ? ($idx % 2 === 0 || $idx === $dCount - 1 || str_starts_with((string) $day['short'], '1/') ? $day['short'] : '')
+                                    : $day['short'])
+                                : ($idx % 2 === 0 ? $day['label'] : ''));
                     @endphp
                     @if($dh > 0)
                         <rect x="{{ $dx }}" y="{{ $dy }}" width="{{ $dBarW }}" height="{{ $dh }}" rx="3" fill="{{ $dFill }}" />
-                        @if($dCount <= 16 || $isDayPeak || $day['total'] >= $maxDay * 0.7)
-                            <text x="{{ $dx + ($dBarW / 2) }}" y="{{ $dy - 4 }}" text-anchor="middle" font-size="9" font-weight="800" fill="{{ $dFill }}">{{ $day['total'] }}</text>
-                        @endif
+                        <text x="{{ $dx + ($dBarW / 2) }}" y="{{ $dy - 4 }}" text-anchor="middle" font-size="{{ $dValSize }}" font-weight="800" fill="{{ $dFill }}">{{ $day['total'] }}</text>
                     @else
                         <rect x="{{ $dx }}" y="108" width="{{ $dBarW }}" height="2" fill="#e2e8f0" />
                     @endif
@@ -181,6 +187,14 @@
                     @endif
                 @endforeach
             </svg>
+            <div class="report-chart-footer">
+                <span class="report-axis-caption">{{ $f['daily_axis_label'] ?? 'Paksi X: Tarikh' }}</span>
+                <div class="report-chart-legend" aria-label="Petunjuk warna graf trend harian">
+                    <span><i style="background:#0d5d91"></i>Hari beroperasi</span>
+                    <span><i style="background:#d97706"></i>Hari puncak</span>
+                    <span><i class="is-idle"></i>Tiada giliran / cuti</span>
+                </div>
+            </div>
         </section>
     @endif
 

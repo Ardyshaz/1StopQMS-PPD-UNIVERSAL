@@ -75,6 +75,27 @@ document.querySelectorAll('[data-qr-url]').forEach((qrCanvas) => {
     QRCode.toCanvas(qrCanvas, qrCanvas.dataset.qrUrl, { width: size, margin: 2, errorCorrectionLevel: 'Q' });
 });
 
+const posterSizeButtons = Array.from(document.querySelectorAll('[data-poster-size]'));
+if (posterSizeButtons.length) {
+    const printBtn = document.querySelector('[data-poster-print-btn]');
+    const a6Note = document.querySelector('[data-poster-a6-note]');
+    const applyPosterSize = (size) => {
+        const next = size === 'a6' ? 'a6' : 'a4';
+        document.body.classList.toggle('poster-size-a6', next === 'a6');
+        document.body.classList.toggle('poster-size-a4', next === 'a4');
+        posterSizeButtons.forEach((btn) => {
+            const active = btn.dataset.posterSize === next;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+        if (printBtn) printBtn.textContent = next === 'a6' ? '🖨️ Cetak A6' : '🖨️ Cetak A4';
+        if (a6Note) a6Note.hidden = next !== 'a6';
+    };
+    const paramSize = new URLSearchParams(window.location.search).get('size')?.toLowerCase();
+    if (paramSize === 'a6' || paramSize === 'a4') applyPosterSize(paramSize);
+    posterSizeButtons.forEach((btn) => btn.addEventListener('click', () => applyPosterSize(btn.dataset.posterSize)));
+}
+
 const statusPage = document.querySelector('[data-status-page]');
 if (statusPage) {
     initVisitorStatus(statusPage);
@@ -806,11 +827,12 @@ const initAdminAnalytics = () => {
         presetButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.analyticsPreset === mode));
     };
 
-    const renderDaily = (daily, summary) => {
+    const renderDaily = (daily, summary, filters = {}) => {
         const card = studio.querySelector('[data-an-daily-card]');
         const wrap = studio.querySelector('[data-an-daily]');
         const meta = studio.querySelector('[data-an-daily-meta]');
         const peak = studio.querySelector('[data-an-daily-peak]');
+        const axis = studio.querySelector('[data-an-daily-axis]');
         if (!card || !wrap) return;
         if (!Array.isArray(daily) || daily.length <= 1) {
             card.hidden = true;
@@ -825,22 +847,32 @@ const initAdminAnalytics = () => {
                 ? `Hari Puncak: ${summary.peak_day_label} (${summary.peak_day_count})`
                 : 'Hari Puncak: —';
         }
+        if (axis) axis.textContent = filters?.daily_axis_label || 'Paksi X: Tarikh';
         const maxVal = Math.max(1, ...daily.map((d) => d.total || 0));
         const n = daily.length;
         const svgW = Math.max(540, n * 24 + 36);
         const barW = Math.max(10, Math.min(34, Math.floor((svgW - 44) / n) - 6));
         const gap = Math.max(4, Math.floor((svgW - 44 - barW * n) / Math.max(1, n - 1)));
+        const valSize = n > 20 ? 8.5 : 9.5;
         const bars = daily.map((d, idx) => {
             const x = 22 + idx * (barW + gap);
             const h = d.total > 0 ? Math.max(4, Math.round((d.total / maxVal) * 102)) : 0;
             const y = 132 - h;
             const isPeak = d.total > 0 && d.total === summary?.peak_day_count;
             const fill = isPeak ? '#d97706' : '#0d5d91';
-            const label = n <= 10 ? d.label : (n <= 31 ? d.short : (idx % 2 === 0 ? d.label : ''));
+            const shortStr = String(d.short || '');
+            const isCrossMonthShort = shortStr.includes('/');
+            const label = n <= 10
+                ? d.label
+                : (n <= 31
+                    ? (isCrossMonthShort && n > 18
+                        ? (idx % 2 === 0 || idx === n - 1 || shortStr.startsWith('1/') ? shortStr : '')
+                        : shortStr)
+                    : (idx % 2 === 0 ? d.label : ''));
             return `<g><title>${esc(d.date)}: ${d.total} tiket (${d.completed} selesai)</title>`
                 + (h > 0
                     ? `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${fill}" />`
-                        + (n <= 16 || isPeak || d.total >= maxVal * 0.7 ? `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${fill}">${d.total}</text>` : '')
+                        + `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="${valSize}" font-weight="800" fill="${fill}">${d.total}</text>`
                     : `<rect x="${x}" y="130" width="${barW}" height="2" fill="#e2e8f0" />`)
                 + (label ? `<text x="${x + barW / 2}" y="148" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">${esc(label)}</text>` : '')
                 + '</g>';
@@ -1083,7 +1115,7 @@ const initAdminAnalytics = () => {
 
             renderDonut(data.statuses || [], s.total ?? 0);
             renderHourly(data.hourly || [], s.peak_hour, s.peak_count ?? 0);
-            renderDaily(data.daily || [], s);
+            renderDaily(data.daily || [], s, data.filters || {});
             renderCounters(data.counters || []);
             renderServices(data.services || []);
             const fb = data.feedback || {};

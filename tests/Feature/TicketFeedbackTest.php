@@ -49,13 +49,27 @@ class TicketFeedbackTest extends TestCase
         $this->assertStringContainsString('/queue/', $statusUrl);
         $token = basename((string) parse_url($statusUrl, PHP_URL_PATH));
 
-        // While still WAITING, ticket rating is rejected
+        // While still WAITING, status page shows locked rating hint and rejects direct rating POST
+        $waitingHtml = $this->get('/queue/'.$token)
+            ->assertOk()
+            ->assertSee('Penilaian perkhidmatan (1 – 5 emoji) akan dibuka secara automatik')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/data-feedback-card\s+hidden/', (string) $waitingHtml);
+        $this->assertDoesNotMatchRegularExpression('/data-status-live-section\s+hidden/', (string) $waitingHtml);
         $this->postJson('/queue/'.$token.'/nilai', ['rating' => 5])->assertStatus(422);
         $this->assertDatabaseCount('ticket_feedbacks', 0);
 
-        // Once COMPLETED, visitor can submit 1-5 rating once (duplicate is idempotent, no second row)
+        // Once COMPLETED, waiting metrics hide so rating card sits at top, and visitor can submit 1-5 rating once
         $ticket = QueueTicket::query()->firstOrFail();
         $ticket->update(['status' => 'COMPLETED']);
+
+        $doneHtml = $this->get('/queue/'.$token)
+            ->assertOk()
+            ->assertSee('Urusan giliran telah selesai.')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/data-status-live-section\s+hidden/', (string) $doneHtml);
+        $this->assertMatchesRegularExpression('/data-feedback-locked\s+hidden/', (string) $doneHtml);
+        $this->assertDoesNotMatchRegularExpression('/data-feedback-card\s+hidden/', (string) $doneHtml);
 
         $this->postJson('/queue/'.$token.'/nilai', ['rating' => 5, 'comment' => 'Pantas dan mesra'])
             ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('rating', 5);
@@ -143,6 +157,8 @@ class TicketFeedbackTest extends TestCase
             ->get('/admin/feedback-qr-poster/A')
             ->assertOk()
             ->assertSee('Nilai Perkhidmatan Kami')
-            ->assertSee('Kaunter A');
+            ->assertSee('Kaunter A')
+            ->assertSee('data-poster-size="a6"', false)
+            ->assertSee('data-poster-size="a4"', false);
     }
 }

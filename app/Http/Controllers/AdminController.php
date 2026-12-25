@@ -424,6 +424,13 @@ class AdminController extends Controller
             default => 'LAPORAN ANALISIS PRESTASI SISTEM GILIRAN DIGITAL (1STOP QMS)',
         };
 
+        $sameMonth = $fromDate->year === $toDate->year && $fromDate->month === $toDate->month;
+        $dailyAxisLabel = $spanDays <= 7
+            ? 'Paksi X: Hari & Tarikh'
+            : ($sameMonth && $spanDays <= 31
+                ? 'Paksi X: Tarikh (Haribulan · '.$fromDate->copy()->locale('ms')->translatedFormat('F Y').')'
+                : 'Paksi X: Tarikh (Hari/Bulan)');
+
         $dailyGrouped = $tickets->groupBy('queue_date');
         $daily = [];
         $operatingDays = 0;
@@ -450,7 +457,9 @@ class AdminController extends Controller
                 $daily[] = [
                     'date' => $d,
                     'label' => $spanDays <= 7 ? $cDate->translatedFormat('D j/n') : $cDate->format('j/n'),
-                    'short' => $spanDays <= 7 ? $cDate->translatedFormat('D') : $cDate->format('j'),
+                    'short' => $spanDays <= 7
+                        ? $cDate->translatedFormat('D')
+                        : ($sameMonth ? $cDate->format('j') : $cDate->format('j/n')),
                     'total' => $dTotal,
                     'completed' => $dCompleted,
                 ];
@@ -489,7 +498,15 @@ class AdminController extends Controller
         ])->values()->all();
 
         return [
-            'filters' => ['from' => $from, 'to' => $to, 'counter' => $counterCode, 'span_days' => $spanDays, 'period_type' => $periodType, 'period_title' => $periodTitle],
+            'filters' => [
+                'from' => $from,
+                'to' => $to,
+                'counter' => $counterCode,
+                'span_days' => $spanDays,
+                'period_type' => $periodType,
+                'period_title' => $periodTitle,
+                'daily_axis_label' => $dailyAxisLabel,
+            ],
             'summary' => [
                 'total' => $total,
                 'completed' => $completed,

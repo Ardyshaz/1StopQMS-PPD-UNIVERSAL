@@ -115,6 +115,14 @@
                 <span class="badge badge-info" data-an-daily-peak>Hari Puncak: —</span>
             </div>
             <div class="bar-chart-wrap" data-an-daily></div>
+            <div class="chart-axis-footer">
+                <span class="muted" data-an-daily-axis>Paksi X: Tarikh</span>
+                <div class="an-mini-legend" aria-label="Petunjuk warna graf trend harian">
+                    <span><i style="background:#0d5d91"></i>Hari beroperasi</span>
+                    <span><i style="background:#d97706"></i>Hari puncak</span>
+                    <span><i style="background:#e2e8f0;border:1px solid #cbd5e1"></i>Tiada giliran / cuti</span>
+                </div>
+            </div>
         </div>
 
         {{-- Counter Comparison & Service Share --}}

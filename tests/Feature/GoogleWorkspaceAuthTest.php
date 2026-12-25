@@ -49,7 +49,7 @@ class GoogleWorkspaceAuthTest extends TestCase
             'client_id' => 'qms-client-id',
             'client_secret' => 'qms-client-secret',
             'workspace_domain' => 'moe.gov.my',
-            'app_url' => 'https://qms.ppdkiu.net',
+            'app_url' => 'https://qms.ppd-anda.edu.my',
         ]);
         $claims = [
             'aud' => 'qms-client-id',
@@ -105,15 +105,15 @@ class GoogleWorkspaceAuthTest extends TestCase
         ]);
         $this->actingAs($admin)->get('/admin/staff')->assertOk()->assertSee('Urus Akses Petugas');
         $this->actingAs($admin)->post('/admin/staff', [
-            'name' => 'Suzaini Binti Mansor', 'email' => 'suzaini.mansor@moe.gov.my', 'role' => 'counter', 'counter_code' => 'A',
+            'name' => 'Siti Binti Rahman', 'email' => 'siti.rahman@moe.gov.my', 'role' => 'counter', 'counter_code' => 'A',
         ])->assertRedirect('/admin/staff');
-        $staff = User::query()->where('email', 'suzaini.mansor@moe.gov.my')->firstOrFail();
+        $staff = User::query()->where('email', 'siti.rahman@moe.gov.my')->firstOrFail();
         $this->assertSame('A', $staff->counter_code);
         $this->assertTrue($staff->workspace_access_enabled);
-        $this->assertSame('Suzaini Binti Mansor', Counter::query()->findOrFail('A')->staff_name);
+        $this->assertSame('Siti Binti Rahman', Counter::query()->findOrFail('A')->staff_name);
 
         $this->actingAs($admin)->put('/admin/staff/'.$staff->id, [
-            'name' => 'Suzaini Binti Mansor', 'email' => 'suzaini.mansor@moe.gov.my', 'role' => 'counter', 'counter_code' => 'B',
+            'name' => 'Siti Binti Rahman', 'email' => 'siti.rahman@moe.gov.my', 'role' => 'counter', 'counter_code' => 'B',
         ])->assertRedirect('/admin/staff');
         $this->assertSame('B', $staff->fresh()->counter_code);
         $this->assertFalse($staff->fresh()->workspace_access_enabled);
@@ -121,8 +121,8 @@ class GoogleWorkspaceAuthTest extends TestCase
         $this->assertNull(Counter::query()->findOrFail('B')->staff_name);
 
         $this->actingAs($admin)->put('/admin/staff/'.$staff->id, [
-            'name' => 'Suzaini Binti Mansor', 'email' => 'suzaini.mansor@moe.gov.my', 'role' => 'counter', 'counter_code' => 'B', 'workspace_access_enabled' => '1',
+            'name' => 'Siti Binti Rahman', 'email' => 'siti.rahman@moe.gov.my', 'role' => 'counter', 'counter_code' => 'B', 'workspace_access_enabled' => '1',
         ])->assertRedirect('/admin/staff');
-        $this->assertSame('Suzaini Binti Mansor', Counter::query()->findOrFail('B')->staff_name);
+        $this->assertSame('Siti Binti Rahman', Counter::query()->findOrFail('B')->staff_name);
     }
 }

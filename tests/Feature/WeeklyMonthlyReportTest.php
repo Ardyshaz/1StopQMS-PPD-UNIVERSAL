@@ -55,6 +55,7 @@ class WeeklyMonthlyReportTest extends TestCase
             ->getJson('/admin/analytics?from=2026-12-07&to=2026-12-13')
             ->assertOk()
             ->assertJsonPath('filters.period_type', 'weekly')
+            ->assertJsonPath('filters.daily_axis_label', 'Paksi X: Hari & Tarikh')
             ->assertJsonPath('summary.total', 3)
             ->assertJsonPath('summary.operating_days', 2)
             ->assertJsonPath('summary.avg_per_day', 1.5)
@@ -65,7 +66,12 @@ class WeeklyMonthlyReportTest extends TestCase
         $this->get('/admin/report/pdf?from=2026-12-07&to=2026-12-13')
             ->assertOk()
             ->assertSee('LAPORAN PRESTASI MINGGUAN')
-            ->assertSee('Trend Giliran Harian');
+            ->assertSee('Trend Giliran Harian')
+            ->assertSee('Paksi X: Hari &amp; Tarikh', false)
+            ->assertSee('Hari beroperasi')
+            ->assertSee('Hari puncak')
+            ->assertSee('Tiada giliran / cuti')
+            ->assertDontSee('@else');
     }
 
     public function test_monthly_report_detects_full_month_and_exports_range_csv(): void
@@ -78,12 +84,23 @@ class WeeklyMonthlyReportTest extends TestCase
             ->getJson('/admin/analytics?from=2026-11-01&to=2026-11-30')
             ->assertOk()
             ->assertJsonPath('filters.period_type', 'monthly')
+            ->assertJsonPath('filters.daily_axis_label', 'Paksi X: Tarikh (Haribulan · November 2026)')
+            ->assertJsonPath('daily.0.short', '1')
             ->assertJsonPath('summary.total', 2)
             ->assertJsonCount(30, 'daily');
 
         $this->get('/admin/report/pdf?from=2026-11-01&to=2026-11-30')
             ->assertOk()
-            ->assertSee('LAPORAN PRESTASI BULANAN');
+            ->assertSee('LAPORAN PRESTASI BULANAN')
+            ->assertSee('Paksi X: Tarikh (Haribulan · November 2026)')
+            ->assertDontSee('@else');
+
+        $this->actingAs($this->admin())
+            ->getJson('/admin/analytics?from=2026-11-25&to=2026-12-05')
+            ->assertOk()
+            ->assertJsonPath('filters.daily_axis_label', 'Paksi X: Tarikh (Hari/Bulan)')
+            ->assertJsonPath('daily.0.short', '25/11')
+            ->assertJsonPath('daily.6.short', '1/12');
 
         $csv = $this->get('/admin/analytics/export?from=2026-11-01&to=2026-11-30')->assertOk()->streamedContent();
         $this->assertStringContainsString('2001', $csv);
@@ -126,5 +143,22 @@ class WeeklyMonthlyReportTest extends TestCase
             ->assertSee('8:00 AM – 5:00 PM')
             ->assertSee('2:00 PM – 3:00 PM')
             ->assertSee('2 PM');
+    }
+
+    public function test_monthly_pdf_shows_ticket_count_above_every_operating_day_bar(): void
+    {
+        $this->ticket('5001', '2026-10-02', 'A');
+        $this->ticket('5002', '2026-10-10', 'A');
+        $this->ticket('5003', '2026-10-10', 'B');
+        $this->ticket('5004', '2026-10-10', 'A');
+        $this->ticket('5005', '2026-10-25', 'B');
+        $this->ticket('5006', '2026-10-25', 'B');
+
+        $this->actingAs($this->admin())
+            ->get('/admin/report/pdf?from=2026-10-01&to=2026-10-31')
+            ->assertOk()
+            ->assertSee('fill="#0d5d91">1</text>', false)
+            ->assertSee('fill="#d97706">3</text>', false)
+            ->assertSee('fill="#0d5d91">2</text>', false);
     }
 }

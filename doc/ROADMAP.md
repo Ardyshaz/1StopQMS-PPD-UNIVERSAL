@@ -54,7 +54,7 @@
 
 - [ ] Migration from SQLite to MariaDB / PostgreSQL
 - [ ] Deployment to dedicated Cloud VPS (e.g., Hetzner / Cloudflare)
-- [ ] Domain configuration (`qms.ppdkiu.net`) with SSL/TLS encryption
+- [ ] Domain configuration (`qms.ppd-anda.edu.my`) with SSL/TLS encryption
 - [ ] Optional physical thermal ticket printer support
 - [ ] Dedicated kiosk tablet mode with lock-down kiosk browser
 - [ ] Advanced monthly/annual reporting and CSV/Excel export
