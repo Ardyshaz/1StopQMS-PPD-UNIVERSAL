@@ -21,6 +21,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('ticket_feedbacks', function (Blueprint $table): void {
+            $table->dropIndex(['review_status']);
+            $table->dropIndex(['archived_at']);
             $table->dropConstrainedForeignId('reviewed_by');
             $table->dropColumn([
                 'tags',
