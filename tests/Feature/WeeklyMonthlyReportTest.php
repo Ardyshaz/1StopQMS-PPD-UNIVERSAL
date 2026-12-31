@@ -80,7 +80,9 @@ class WeeklyMonthlyReportTest extends TestCase
         $this->ticket('2002', '2026-11-20', 'B');
         $this->ticket('2003', '2026-12-01', 'A'); // outside November
 
-        $this->actingAs($this->admin())
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
             ->getJson('/admin/analytics?from=2026-11-01&to=2026-11-30')
             ->assertOk()
             ->assertJsonPath('filters.period_type', 'monthly')
@@ -95,7 +97,7 @@ class WeeklyMonthlyReportTest extends TestCase
             ->assertSee('Paksi X: Tarikh (Haribulan · November 2026)')
             ->assertDontSee('@else');
 
-        $this->actingAs($this->admin())
+        $this->actingAs($admin)
             ->getJson('/admin/analytics?from=2026-11-25&to=2026-12-05')
             ->assertOk()
             ->assertJsonPath('filters.daily_axis_label', 'Paksi X: Tarikh (Hari/Bulan)')

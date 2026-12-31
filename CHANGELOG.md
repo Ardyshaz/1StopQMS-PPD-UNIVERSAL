@@ -4,6 +4,23 @@ All notable changes to **1Stop QMS (Universal PPD Edition)** are documented in t
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.1.2] — 2026-12-31
+
+### Fixed
+- **PHPUnit CI (`WeeklyMonthlyReportTest`):** Reused the test admin user instance in `test_monthly_report_detects_full_month_and_exports_range_csv` to prevent a duplicate `users.email` unique constraint failure.
+
+## [v1.1.1] — 2026-12-25
+
+### Added
+- **QR Posters & Feedback Standees:** Added A6 (105×148mm) and A4 print size selector, responsive mobile viewport layout, single-screen mobile fit, counter theme-colored pill badge, and tighter standee copy.
+- **Analytics & Monthly PDF Reports:** Displayed daily ticket counts above every operating-day bar, clarified daily trend X-axis date labels with legend, and compacted monthly A4 print layout to fit cleanly on one page.
+
+### Improved
+- **Visitor Ticket QR Feedback UX:** Added waiting hint, completed-state top focus, and stopped idle background polling on `/queue/{token}`.
+
+### Fixed
+- Fixed Blade `@else` typo in PDF KPI template and scrubbed remaining internal organization references.
+
 ## [v1.1.0] — 2026-12-14
 
 ### Added
