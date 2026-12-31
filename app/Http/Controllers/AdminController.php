@@ -470,6 +470,7 @@ class AdminController extends Controller
         $avgPerDay = $operatingDays > 0 ? round($total / $operatingDays, 1) : 0.0;
 
         $feedbackRows = TicketFeedback::query()
+            ->active()
             ->whereBetween('feedback_date', [$from, $to])
             ->when($counterCode !== null, fn ($q) => $q->where('counter_code', $counterCode))
             ->orderByDesc('created_at')

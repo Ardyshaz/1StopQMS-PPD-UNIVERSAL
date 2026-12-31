@@ -2458,3 +2458,51 @@ label { font-weight: 700; display: block; margin: 6px 0; }
 }
 
 .hp-field { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+
+/* CSAT Dashboard (/penilaian) & 1-Tap Quick Feedback Tags */
+.feedback-quick-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.feedback-tag-option { position: relative; display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+.feedback-tag-option input { position: absolute; opacity: 0; pointer-events: none; }
+.feedback-tag-option span { display: inline-flex; align-items: center; padding: 6px 11px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; font-size: .78rem; font-weight: 700; transition: all .15s ease; }
+.feedback-tag-option:hover span { border-color: var(--c-primary); color: var(--c-primary); }
+.feedback-tag-option input:checked + span { border-color: var(--c-primary); background: #e0f2fe; color: #0369a1; box-shadow: 0 0 0 2px rgba(13, 93, 145, .14); }
+
+.csat-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.csat-filter-actions { display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; }
+.csat-check-inline { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 600; color: var(--c-text); cursor: pointer; margin: 0; }
+.csat-check-inline input { width: auto; margin: 0; accent-color: var(--c-primary); }
+
+.feedback-dist-fill.is-low { background: #ef4444; }
+.feedback-dist-fill.is-mid { background: #f59e0b; }
+.csat-tags-summary { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.csat-tag-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: .76rem; font-weight: 600; color: #0f172a; }
+.csat-tag-pill strong { color: var(--c-primary); }
+.csat-tag-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: .71rem; font-weight: 700; }
+
+.csat-counter-card { padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--c-border); }
+.csat-daily-strip { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.csat-daily-bars { display: flex; align-items: flex-end; gap: 6px; height: 92px; padding-top: 8px; }
+.csat-daily-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; }
+.csat-daily-val { font-size: .68rem; font-weight: 800; color: var(--c-text-muted); }
+.csat-daily-bar-track { flex: 1; width: 100%; max-width: 26px; display: flex; align-items: flex-end; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+.csat-daily-bar-fill { width: 100%; background: var(--c-primary); border-radius: 6px 6px 0 0; }
+.csat-daily-bar-fill.is-warn { background: #ef4444; }
+.csat-daily-lbl { font-size: .66rem; font-weight: 700; color: var(--c-text-muted); }
+
+.csat-empty-box { text-align: center; padding: 28px 16px; border: 1.5px dashed var(--c-border-strong); border-radius: 14px; background: #f8fafc; }
+.csat-inbox-table td { vertical-align: top; }
+.csat-row-low { background: #fef2f2; }
+.csat-rating-cell { display: flex; align-items: center; gap: 8px; }
+.csat-rating-emoji { font-size: 1.5rem; line-height: 1; }
+.csat-comment-text { font-size: .84rem; color: var(--c-text); line-height: 1.45; }
+.csat-review-details summary { list-style: none; text-align: center; width: 100%; cursor: pointer; }
+.csat-review-details summary::-webkit-details-marker { display: none; }
+.csat-review-form { margin-top: 6px; padding: 8px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--c-border); min-width: 190px; }
+.csat-qr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--c-border); }
+
+@media (max-width: 960px) {
+    .csat-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .csat-filter-grid { grid-template-columns: 1fr; }
+}

@@ -12,8 +12,10 @@
         default => 'badge-info',
     };
     $isTerminal = in_array($ticket->status, ['COMPLETED', 'SKIPPED', 'CANCELLED'], true);
-    $canRate = in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true);
+    $ticketSurveyEnabled = ($surveySettings['ticket_enabled'] ?? true);
+    $canRate = $ticketSurveyEnabled && in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true);
     $ratedScore = $feedback?->rating ?? session('feedback_submitted');
+    $quickTags = $surveySettings['quick_tags'] ?? \App\Models\TicketFeedback::defaultTags();
 @endphp
 <div class="card ticket-pass stack" data-status-page data-ticket-status="{{ $ticket->status }}" data-state-url="{{ route('queue.state', $token) }}">
     <div data-status-called @if($ticket->status !== 'CALLED') hidden @endif class="ticket-called-banner" role="alert">
@@ -66,12 +68,13 @@
         </div>
     </div>
 
-    <div class="feedback-locked-hint" data-feedback-locked @unless($ticket->status === 'WAITING' && !$ratedScore) hidden @endunless>
+    <div class="feedback-locked-hint" data-feedback-locked @unless($ticketSurveyEnabled && $ticket->status === 'WAITING' && !$ratedScore) hidden @endunless>
         <span aria-hidden="true">🔒</span>
         <span>Penilaian perkhidmatan (1 – 5 emoji) akan dibuka secara automatik sebaik giliran anda dipanggil atau selesai dilayan.</span>
     </div>
 
     {{-- 1-5 Emoji Customer Satisfaction Rating (unlocked once CALLED / SERVING / COMPLETED) --}}
+    @if($ticketSurveyEnabled || $ratedScore)
     <section class="feedback-card stack-sm" data-feedback-card @unless($canRate || $ratedScore) hidden @endunless>
         @if($ratedScore)
             <div class="feedback-done">
@@ -82,8 +85,8 @@
         @else
             <div class="feedback-head">
                 <div class="eyebrow text-info">Penilaian Perkhidmatan</div>
-                <strong>Bagaimanakah layanan di Kaunter {{ $ticket->counter_code }}?</strong>
-                <p class="muted field-help">Sentuh satu emoji di bawah (skala 1 – 5).</p>
+                <strong>{{ $surveySettings['prompt_title'] ?? 'Bagaimanakah layanan di Kaunter '.$ticket->counter_code.'?' }}</strong>
+                <p class="muted field-help">Kaunter {{ $ticket->counter_code }} · Sentuh satu emoji di bawah (skala 1 – 5).</p>
             </div>
             <form class="stack-sm" method="post" action="{{ route('queue.feedback', $token) }}" data-emoji-rating-form>
                 @csrf
@@ -97,6 +100,16 @@
                         </label>
                     @endforeach
                 </div>
+                @if(count($quickTags) > 0)
+                    <div class="feedback-quick-tags">
+                        @foreach($quickTags as $tag)
+                            <label class="feedback-tag-option">
+                                <input type="checkbox" name="tags[]" value="{{ $tag }}">
+                                <span>{{ $tag }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
                 <div>
                     <label for="ticket_feedback_comment" class="muted field-help">Ulasan ringkas (pilihan)</label>
                     <input id="ticket_feedback_comment" name="comment" maxlength="300" placeholder="cth: Layanan pantas dan mesra">
@@ -105,6 +118,7 @@
             </form>
         @endif
     </section>
+    @endif
 
     <p data-status-connection class="ticket-connection muted" role="status">
         @if($ticket->status === 'COMPLETED')

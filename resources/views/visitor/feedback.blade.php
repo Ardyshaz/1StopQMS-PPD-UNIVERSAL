@@ -4,6 +4,8 @@
 @section('content')
 @php
     $submittedScore = session('feedback_submitted');
+    $quickTags = $surveySettings['quick_tags'] ?? \App\Models\TicketFeedback::defaultTags();
+    $oldTags = is_array(old('tags')) ? old('tags') : [];
 @endphp
 <div class="card ticket-pass stack">
     <div class="ticket-pass-head">
@@ -29,11 +31,17 @@
                 <a class="button secondary btn-sm" href="{{ $selectedCounter ? route('feedback.show', $selectedCounter->code) : route('feedback.show') }}">Beri Penilaian Lain</a>
             </div>
         </div>
+    @elseif(! ($isEnabled ?? true))
+        <div class="feedback-done">
+            <div class="feedback-done-emoji" aria-hidden="true">⏸️</div>
+            <strong>Penilaian Ditutup Buat Sementara</strong>
+            <p class="muted">Saluran penilaian meja kaunter sedang ditutup oleh pentadbir buat masa ini. Terima kasih kerana mengunjungi {{ config('qms.org_name') }}.</p>
+        </div>
     @elseif(! ($isOpen ?? true))
         <div class="feedback-done">
             <div class="feedback-done-emoji" aria-hidden="true">🕒</div>
             <strong>Di Luar Waktu Operasi Pejabat</strong>
-            <p class="muted">Penilaian kaunter hanya dibuka pada hari bekerja (Isnin – Jumaat, 7:30 PG – 5:30 PTG). Terima kasih kerana mengunjungi {{ config('qms.org_name') }}.</p>
+            <p class="muted">Penilaian kaunter hanya dibuka pada hari bekerja ({{ $operatingWindowText ?? 'Isnin – Jumaat, 7:30 PG – 5:30 PTG' }}). Terima kasih kerana mengunjungi {{ config('qms.org_name') }}.</p>
         </div>
     @else
         <form class="stack" method="post" action="{{ route('feedback.store') }}">
@@ -57,7 +65,7 @@
             @endif
 
             <div>
-                <label class="feedback-prompt-label">Bagaimanakah tahap kepuasan anda terhadap layanan kami? <span class="req">*</span></label>
+                <label class="feedback-prompt-label">{{ $surveySettings['prompt_title'] ?? 'Bagaimanakah tahap kepuasan anda terhadap layanan kami?' }} <span class="req">*</span></label>
                 <div class="emoji-scale" role="radiogroup" aria-label="Skala penilaian 1 hingga 5">
                     @foreach($scale as $score => $item)
                         <label class="emoji-option">
@@ -69,6 +77,20 @@
                     @endforeach
                 </div>
             </div>
+
+            @if(count($quickTags) > 0)
+                <div>
+                    <div class="muted field-help" style="margin-bottom:6px">Pilih sebab pantas (pilihan — sentuh 1 atau lebih):</div>
+                    <div class="feedback-quick-tags">
+                        @foreach($quickTags as $tag)
+                            <label class="feedback-tag-option">
+                                <input type="checkbox" name="tags[]" value="{{ $tag }}" @checked(in_array($tag, $oldTags, true))>
+                                <span>{{ $tag }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <div>
                 <label for="feedback_comment">Ulasan / Cadangan (pilihan)</label>

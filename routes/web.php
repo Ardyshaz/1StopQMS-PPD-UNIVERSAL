@@ -6,6 +6,7 @@ use App\Http\Controllers\CounterController;
 use App\Http\Controllers\DisplayController;
 use App\Http\Controllers\DisplayMaterialController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\FeedbackManagementController;
 use App\Http\Controllers\KioskConnectorController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\VisitorController;
@@ -61,6 +62,12 @@ Route::middleware(['auth', 'workspace.active'])->group(function (): void {
     Route::get('/laporan/analytics/export', [AdminController::class, 'staffExportAnalyticsCsv'])->name('staff.reports.analytics.export');
     Route::get('/laporan/pdf', [AdminController::class, 'staffReportPdf'])->name('staff.reports.pdf');
     Route::get('/laporan/export', [AdminController::class, 'staffExportHistory'])->name('staff.reports.export');
+    Route::get('/penilaian', [FeedbackManagementController::class, 'index'])->name('feedback.dashboard');
+    Route::get('/penilaian/export', [FeedbackManagementController::class, 'exportCsv'])->name('feedback.export');
+    Route::get('/penilaian/pdf', [FeedbackManagementController::class, 'reportPdf'])->name('feedback.pdf');
+    Route::patch('/penilaian/{feedback}/review', [FeedbackManagementController::class, 'updateReview'])->name('feedback.review');
+    Route::patch('/penilaian/{feedback}/archive', [FeedbackManagementController::class, 'toggleArchive'])->name('feedback.archive');
+    Route::post('/penilaian/settings', [FeedbackManagementController::class, 'updateSettings'])->name('feedback.settings');
 
     // Retain the former English portal URLs for bookmarked staff devices while
     // making all newly rendered links use the Malay route names above.

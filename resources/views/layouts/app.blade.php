@@ -27,12 +27,15 @@
             @auth
                 @if (auth()->user()->isAdmin())
                     <a href="{{ route('admin') }}" class="app-nav-link {{ request()->routeIs('admin') ? 'is-current' : '' }}">Admin</a>
+                    <a href="{{ route('feedback.dashboard') }}" class="app-nav-link {{ request()->routeIs('feedback.dashboard', 'feedback.pdf') ? 'is-current' : '' }}">Penilaian</a>
                     <a href="{{ route('admin.staff.index') }}" class="app-nav-link {{ request()->routeIs('admin.staff.*') ? 'is-current' : '' }}">Petugas</a>
                 @elseif (auth()->user()->counter_code)
                     <a href="{{ route('kaunter.show', auth()->user()->counter_code) }}" class="app-nav-link {{ request()->routeIs('kaunter.*') ? 'is-current' : '' }}">Kaunter {{ auth()->user()->counter_code }}</a>
                     <a href="{{ route('staff.reports') }}" class="app-nav-link {{ request()->routeIs('staff.reports*') ? 'is-current' : '' }}">Laporan &amp; Sejarah</a>
+                    <a href="{{ route('feedback.dashboard') }}" class="app-nav-link {{ request()->routeIs('feedback.dashboard', 'feedback.pdf') ? 'is-current' : '' }}">Penilaian</a>
                 @else
                     <a href="{{ route('staff.reports') }}" class="app-nav-link {{ request()->routeIs('staff.reports*') ? 'is-current' : '' }}">Laporan &amp; Sejarah</a>
+                    <a href="{{ route('feedback.dashboard') }}" class="app-nav-link {{ request()->routeIs('feedback.dashboard', 'feedback.pdf') ? 'is-current' : '' }}">Penilaian</a>
                 @endif
                 <span class="app-nav-divider" aria-hidden="true"></span>
                 <span class="app-user">{{ auth()->user()->name }}</span>

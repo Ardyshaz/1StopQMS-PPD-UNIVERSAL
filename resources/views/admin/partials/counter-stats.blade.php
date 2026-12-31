@@ -161,7 +161,10 @@
                     <h3 class="section-heading">Kepuasan Pelanggan (Skala 1 – 5 Emoji)</h3>
                     <small class="muted" data-an-feedback-meta>Belum ada penilaian dalam tempoh ini.</small>
                 </div>
-                <span class="badge badge-success" data-an-feedback-badge>— / 5.0</span>
+                <div class="row row-tight">
+                    <span class="badge badge-success" data-an-feedback-badge>— / 5.0</span>
+                    <a class="button secondary btn-xs" href="{{ route('feedback.dashboard') }}">Buka Penilaian CSAT →</a>
+                </div>
             </div>
             <div class="grid2" data-an-feedback-body>
                 <div class="stack-xs" data-an-feedback-dist></div>

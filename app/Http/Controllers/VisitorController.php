@@ -112,6 +112,7 @@ class VisitorController extends Controller
         return view('visitor.status', $this->statusData($ticket) + [
             'token' => $token,
             'scale' => TicketFeedback::scale(),
+            'surveySettings' => TicketFeedback::surveySettings(),
         ]);
     }
 

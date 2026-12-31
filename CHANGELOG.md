@@ -4,6 +4,14 @@ All notable changes to **1Stop QMS (Universal PPD Edition)** are documented in t
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.2.0] — 2026-12-31
+
+### Added
+- **Dedicated CSAT & Survey Management Dashboard (`/penilaian`):** Full customer satisfaction analytics (average score, CSAT %, response rate vs completed tickets, source breakdown, counter comparison, daily trend, and top visitor tags) with full admin controls and read-only access for counter staff.
+- **Feedback Inbox with Ticket Correlation:** Paginated visitor feedback inbox showing linked ticket number, service type, wait/service duration, filters (date presets, counter, score, QR source, review status, comment-only, search), admin follow-up status/notes, and audited archive/restore for test or spam entries.
+- **1-Tap Quick Feedback Tags & Survey Settings:** Configurable 1-tap feedback tags on `/nilai` and `/queue/{token}`, plus admin controls for enabling/disabling feedback channels, customizing the survey prompt, and configuring operating hours without code edits.
+- **CSAT Exports:** Dedicated CSV export (`/penilaian/export`) and official 1-page A4 CSAT Executive PDF report (`/penilaian/pdf`).
+
 ## [v1.1.2] — 2026-12-31
 
 ### Fixed

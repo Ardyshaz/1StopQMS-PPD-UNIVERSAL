@@ -17,15 +17,52 @@ class FeedbackController extends Controller
 {
     private const COOLDOWN_SECONDS = 600;
 
-    private function isOperatingHours(): bool
+    /** @param array<string, mixed> $settings */
+    private function isOperatingHours(array $settings): bool
     {
         $now = now('Asia/Kuala_Lumpur');
-        if ($now->isWeekend()) {
+        if (! $settings['allow_weekends'] && $now->isWeekend()) {
             return false;
         }
         $minutes = ($now->hour * 60) + $now->minute;
+        [$sH, $sM] = array_map('intval', explode(':', (string) $settings['operating_start']));
+        [$eH, $eM] = array_map('intval', explode(':', (string) $settings['operating_end']));
 
-        return $minutes >= (7 * 60 + 30) && $minutes <= (17 * 60 + 30);
+        return $minutes >= ($sH * 60 + $sM) && $minutes <= ($eH * 60 + $eM);
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function formatOperatingWindow(array $settings): string
+    {
+        $start = \Illuminate\Support\Carbon::createFromFormat('H:i', (string) $settings['operating_start'])->format('g:i A');
+        $end = \Illuminate\Support\Carbon::createFromFormat('H:i', (string) $settings['operating_end'])->format('g:i A');
+        $days = $settings['allow_weekends'] ? 'Setiap hari' : 'Isnin – Jumaat';
+
+        return "{$days}, {$start} – {$end}";
+    }
+
+    /**
+     * @param  mixed  $rawTags
+     * @param  list<string>  $allowedTags
+     * @return list<string>|null
+     */
+    private function sanitizeTags(mixed $rawTags, array $allowedTags): ?array
+    {
+        if (! is_array($rawTags) || $rawTags === []) {
+            return null;
+        }
+        $selected = [];
+        foreach ($rawTags as $tag) {
+            $t = trim((string) $tag);
+            if ($t !== '' && in_array($t, $allowedTags, true) && ! in_array($t, $selected, true)) {
+                $selected[] = $t;
+            }
+            if (count($selected) >= 6) {
+                break;
+            }
+        }
+
+        return $selected !== [] ? $selected : null;
     }
 
     public function show(Request $request, CounterCatalogue $catalogue, ?string $counter = null): Response
@@ -39,13 +76,18 @@ class FeedbackController extends Controller
             abort(404);
         }
 
-        $isOpen = $request->user()?->isAdmin() || $this->isOperatingHours();
+        $settings = TicketFeedback::surveySettings();
+        $isEnabled = $settings['public_enabled'];
+        $isOpen = $isEnabled && ($request->user()?->isAdmin() || $this->isOperatingHours($settings));
 
         return response()->view('visitor.feedback', [
             'counters' => $counters,
             'selectedCounter' => $selectedCounter,
             'scale' => TicketFeedback::scale(),
+            'isEnabled' => $isEnabled,
             'isOpen' => $isOpen,
+            'surveySettings' => $settings,
+            'operatingWindowText' => $this->formatOperatingWindow($settings),
             'formToken' => Crypt::encryptString((string) now()->timestamp),
         ])->header('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -59,9 +101,18 @@ class FeedbackController extends Controller
                 : back()->with('feedback_submitted', 5);
         }
 
-        // Layer 2: Operating hours gate (7:30 AM - 5:30 PM Mon-Fri MYT; admins may test anytime)
-        if (! $request->user()?->isAdmin() && ! $this->isOperatingHours()) {
-            $msg = 'Penilaian kaunter hanya dibuka pada waktu operasi pejabat (Isnin – Jumaat, 7:30 PG – 5:30 PTG).';
+        $settings = TicketFeedback::surveySettings();
+        if (! $settings['public_enabled']) {
+            $msg = 'Penilaian meja kaunter ditutup buat sementara waktu oleh pentadbir.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        // Layer 2: Operating hours gate (admins may test anytime)
+        if (! $request->user()?->isAdmin() && ! $this->isOperatingHours($settings)) {
+            $msg = 'Penilaian kaunter hanya dibuka pada waktu operasi pejabat ('.$this->formatOperatingWindow($settings).').';
 
             return $request->expectsJson()
                 ? response()->json(['message' => $msg], 422)
@@ -106,6 +157,8 @@ class FeedbackController extends Controller
             'counter_code' => ['required', 'string', 'exists:counters,code'],
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['nullable', 'string', 'max:300'],
+            'tags' => ['nullable', 'array', 'max:6'],
+            'tags.*' => ['string', 'max:60'],
         ]);
 
         $counter = Counter::query()->find($data['counter_code']);
@@ -122,6 +175,7 @@ class FeedbackController extends Controller
             'counter_code' => $data['counter_code'],
             'rating' => (int) $data['rating'],
             'comment' => isset($data['comment']) && trim($data['comment']) !== '' ? trim($data['comment']) : null,
+            'tags' => $this->sanitizeTags($data['tags'] ?? null, $settings['quick_tags']),
             'source' => 'counter_qr',
             'feedback_date' => today()->toDateString(),
         ]);
@@ -138,6 +192,16 @@ class FeedbackController extends Controller
     public function storeForTicket(Request $request, string $token): RedirectResponse|JsonResponse
     {
         $ticket = QueueTicket::query()->where('visitor_token_hash', hash('sha256', $token))->firstOrFail();
+        $settings = TicketFeedback::surveySettings();
+
+        if (! $settings['ticket_enabled']) {
+            $msg = 'Penilaian QR tiket ditutup buat sementara waktu oleh pentadbir.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
 
         if (! in_array($ticket->status, ['CALLED', 'SERVING', 'COMPLETED'], true)) {
             $msg = 'Penilaian dibuka sebaik sahaja giliran anda dipanggil atau selesai dilayan.';
@@ -151,6 +215,8 @@ class FeedbackController extends Controller
         $data = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['nullable', 'string', 'max:300'],
+            'tags' => ['nullable', 'array', 'max:6'],
+            'tags.*' => ['string', 'max:60'],
         ]);
 
         $existing = TicketFeedback::query()->where('queue_ticket_id', $ticket->id)->first();
@@ -167,6 +233,7 @@ class FeedbackController extends Controller
             'counter_code' => $ticket->counter_code,
             'rating' => (int) $data['rating'],
             'comment' => isset($data['comment']) && trim($data['comment']) !== '' ? trim($data['comment']) : null,
+            'tags' => $this->sanitizeTags($data['tags'] ?? null, $settings['quick_tags']),
             'source' => 'ticket_qr',
             'feedback_date' => $ticket->queue_date ?: today()->toDateString(),
         ]);
