@@ -24,8 +24,9 @@
 - **Physical Thermal Kiosk Connectors:**
   - [**Linux Connector (`linux-connector/`)**](linux-connector/README.md) — Zero-dependency Node.js connector for Debian 12/13 & Ubuntu with direct ESC/POS printing over USB (`/dev/usb/lp0`), LAN TCP (`9100`), or CUPS, plus unattended dual-screen (VGA kiosk + HDMI TV) autostart.
   - [**Windows Connector (`surface-connector/`)**](surface-connector/README.md) — PowerShell bridge for Windows 10/11 tablets/PCs via Windows Print Spooler, with a visual **Receipt Designer (`/designer`)**.
-- **Admin Analytics & Official Reporting (`/admin`):** Date-range infographics (pie charts, peak-hour graphs, counter comparisons), CSV exports, printable A4 QR posters, and 1-page official A4 PDF reports.
-- **Automated Verification:** 157 PHPUnit tests + 35 JavaScript tests running on in-memory SQLite.
+- **Admin Analytics & Official Reporting (`/admin`):** Date-range infographics (pie charts, peak-hour graphs, counter comparisons), CSV exports, printable A6/A4 QR posters & standees, and 1-page official A4 PDF reports.
+- **Customer Satisfaction (CSAT) & Survey Management (`/penilaian` & `/nilai`):** 1–5 emoji ratings via per-ticket QR codes or counter desk standees with configurable **1-Tap Quick Tags**, dedicated CSAT dashboard (admin full control + counter staff read-only), ticket wait/service time correlation, follow-up notes, audited archive/restore for test entries, and CSV/PDF CSAT exports.
+- **Automated Verification:** 177 PHPUnit tests + 36 JavaScript tests running on in-memory SQLite (verified in GitHub Actions on PHP 8.3 & 8.4).
 
 ### Screenshots
 
@@ -84,7 +85,7 @@ php artisan serve
 | [Linux Kiosk Connector](linux-connector/README.md) | Debian 12/13 & Ubuntu thermal kiosk + HDMI TV setup |
 | [Windows Kiosk Connector](surface-connector/README.md) | Windows 10/11 / Surface thermal kiosk & receipt designer |
 | [Contributing](CONTRIBUTING.md) | How to contribute, run tests, and submit pull requests |
-| [Changelog](CHANGELOG.md) | Release history (`v1.0.0` – `v1.0.3`) |
+| [Changelog](CHANGELOG.md) | Release history (`v1.0.0` – `v1.2.0`) |
 
 ---
 
@@ -98,23 +99,24 @@ Dibina menggunakan **Laravel 13, PHP 8.3+, SQLite (WAL), Blade, Tailwind CSS v4 
 
 ## Status Projek
 
-- **Versi:** `v1.0.3` (Edisi Universal PPD — *White-Label Ready*)
+- **Versi:** `v1.2.0` (Edisi Universal PPD — *White-Label Ready*)
 - **Status:** Sedia Produksi (*Production-Ready*, diuji secara langsung dalam operasi harian pejabat PPD)
 - **Keperluan Pangkalan Data:** SQLite (mod `WAL` aktif — tiada MySQL/MariaDB diperlukan)
-- **Pengesahan Automatik:** 157 ujian PHPUnit + 35 ujian JavaScript
+- **Pengesahan Automatik:** 177 ujian PHPUnit + 36 ujian JavaScript
 - **Lesen:** [MIT License](LICENSE)
 
 ---
 
 ## Ciri Utama
 
-- **Pelawat (QR & Kiosk Fizikal):** Check-in tanpa nama melalui QR harian berputar atau skrin sentuh/kiosk fizikal, lihat bilangan menunggu masa nyata, dan terima amaran bunyi/getar di telefon (`/queue/{token}`).
-- **Portal Petugas Kaunter (`/kaunter/{kod}` & `/laporan`):** Tindakan AJAX tanpa muat semula, `Selesai & Panggil Seterusnya`, `Pindah Kaunter`, `Panggil Semula Dilangkau`, `Kosongkan Menunggu`, pintasan kekunci (`N`, `R`, `C`), mod rehat/tutup kaunter, serta laporan baca sahaja (**Prestasi Kaunter** & **Sejarah Giliran**).
+- **Pelawat (QR & Kiosk Fizikal):** Check-in tanpa nama melalui QR harian berputar atau skrin sentuh/kiosk fizikal, lihat bilangan menunggu masa nyata, terima amaran bunyi/getar di telefon (`/queue/{token}`), dan hantar **Penilaian 1–5 Emoji + Tag Pantas 1-Tap** melalui QR tiket atau standee meja kaunter (`/nilai/{kod}`).
+- **Portal Petugas Kaunter (`/kaunter/{kod}`, `/laporan` & `/penilaian`):** Tindakan AJAX tanpa muat semula, `Selesai & Panggil Seterusnya`, `Pindah Kaunter`, `Panggil Semula Dilangkau`, `Kosongkan Menunggu`, pintasan kekunci (`N`, `R`, `C`), mod rehat/tutup kaunter, serta akses baca sahaja kepada **Prestasi Kaunter**, **Sejarah Giliran** (`/laporan`), dan **Penilaian CSAT** (`/penilaian`).
+- **Papan Pemuka CSAT & Pengurusan Tinjauan (`/penilaian`):** Skor purata, indeks CSAT (4–5), kadar respon berbanding tiket selesai, korelasi masa tunggu/servis tiket, status semakan & nota susulan admin, arkib beraudit untuk rekod ujian/spam, kawalan tetapan tinjauan & tag 1-tap tanpa ubah kod, Pusat QR Standee A6/A4, serta eksport CSV & Laporan PDF CSAT A4.
 - **Panel Pentadbir (`/admin` & `/admin/staff`):**
   - Pengurusan akses petugas Google Workspace MOE (`@moe.gov.my`).
   - Pengurusan kaunter (Kaunter A, B dan kaunter tambahan C, D, …).
-  - **Infografik Analisis Visual** (carian julat tarikh, Carta Pai, Graf Jam Puncak, Perbandingan Kaunter & Urusan) dan **Muat Turun Laporan PDF A4 Rasmi** (1 muka surat A4, muat penuh di desktop & telefon).
-  - Poster QR A4 boleh cetak (`/admin/qr-poster`), eksport CSV, dan `Batal Kelompok` beraudit.
+  - **Infografik Analisis Visual** (carian julat tarikh, Carta Pai, Graf Jam Puncak, Trend Harian, Perbandingan Kaunter & Urusan) dan **Muat Turun Laporan PDF A4 Rasmi** (1 muka surat A4, muat penuh di desktop & telefon).
+  - Poster QR & standee penilaian A6/A4 boleh cetak (`/admin/qr-poster`, `/admin/feedback-qr-poster`), eksport CSV, dan `Batal Kelompok` beraudit.
 - **Paparan TV (`/display`):** Papan giliran skrin penuh + `Panggilan Terkini` (reset automatik tengah malam), *Active Call Spotlight* 4.8 saat, ticker makluman, pengumuman kilat, dan mod `/display?autostart=1`.
 - **Suara Bahasa Melayu:** Suara neural percuma melalui **Microsoft Edge** (`Microsoft Yasmin Online (Natural)` di Windows & Linux), serta sokongan pilihan **Azure Speech**, **Google Cloud TTS**, dan **ElevenLabs**.
 - **Kiosk Pencetak Terma (`linux-connector/` & `surface-connector/`):** Cetak terus ESC/POS + logo raster (Jata Malaysia) melalui USB (`/dev/usb/lp0`), LAN TCP (`9100`), atau Windows Print Spooler, lengkap dengan **Pereka Resit (`/designer`)** dan auto-sekat kaunter yang ditutup/rehat.
@@ -186,7 +188,7 @@ php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --force
 ```
-*(Semua **16 migrasi** akan membina jadual `users`, `counters`, `queue_tickets`, `queue_events`, `daily_sequences`, `checkin_tokens`, `display_materials`, `system_settings`, dan medan audit cetakan).*
+*(Semua **18 migrasi** akan membina jadual `users`, `counters`, `queue_tickets`, `queue_events`, `daily_sequences`, `checkin_tokens`, `display_materials`, `system_settings`, `ticket_feedbacks` (termasuk pengurusan tinjauan & tag 1-tap), dan medan audit cetakan).*
 
 ### Langkah 4: Inisialisasi Pentadbir Pertama & Kaunter Asas (A & B)
 Jalankan arahan inisialisasi interaktif (tiada akaun atau kata laluan lalai):
@@ -276,11 +278,14 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 | :--- | :--- | :--- |
 | Laman Pelawat & Semakan Menunggu | `/` | Awam |
 | Check-In QR Pelawat | `/checkin/{token}` | Awam (QR harian) |
-| Status Tiket Pelawat | `/queue/{token}` | Awam (token tiket) |
+| Status Tiket Pelawat & Penilaian QR Tiket | `/queue/{token}` | Awam (token tiket) |
+| Penilaian Kepuasan (QR Standee Meja Kaunter) | `/nilai` / `/nilai/{kod}` | Awam (waktu operasi) |
 | Paparan TV Lobi | `/display` (`?autostart=1` untuk Linux TV) | Awam |
 | Log Masuk Staf / Admin | `/login` | Google MOE |
 | Portal Operasi Kaunter | `/kaunter/{kod}` | Staf Kaunter & Admin |
 | Laporan & Sejarah Petugas (Baca Sahaja) | `/laporan` | Staf Kaunter & Admin |
+| Papan Pemuka CSAT & Pengurusan Tinjauan | `/penilaian` | Admin (penuh) / Staf (baca sahaja) |
+| Laporan PDF CSAT A4 Rasmi | `/penilaian/pdf` | Admin / Staf |
 | Panel Pentadbir & Infografik | `/admin` | Admin Sahaja |
 | Pengurusan Akses Petugas MOE | `/admin/staff` | Admin Sahaja |
 | Laporan PDF A4 Rasmi | `/admin/report/pdf` / `/laporan/pdf` | Admin / Staf |
